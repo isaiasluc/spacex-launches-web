@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import { pastLaunches, upcomingLaunches } from '../../test/fixtures';
+import { pastLaunches, upcomingLaunches } from '../../../test/fixtures';
 import { LaunchCard, type LaunchCardProps } from './LaunchCard';
 
 function renderCard(props: LaunchCardProps) {

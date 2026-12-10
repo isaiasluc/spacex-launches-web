@@ -1,8 +1,8 @@
 import { Link } from 'react-router';
-import type { Launch } from '../../api/types';
-import { formatLaunchDate } from '../../utils/date';
-import { getLaunchTitle, getShortLocation } from '../../utils/launch';
-import { StatusBadge } from '../atoms';
+import type { Launch } from '../../../api/types';
+import { formatLaunchDate } from '../../../utils/date';
+import { getLaunchTitle, getShortLocation } from '../../../utils/launch';
+import { StatusBadge } from '../../atoms';
 
 export interface LaunchCardProps {
   launch: Launch;
@@ -23,7 +23,7 @@ export function LaunchCard({ launch, variant = 'upcoming', timeZone }: LaunchCar
   return (
     <Link
       to={`/launches/${launch.id}`}
-      className="group flex flex-col gap-3 rounded-2xl border border-line bg-surface p-[22px] text-ink no-underline transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      className="group flex w-full flex-col gap-3 rounded-2xl border border-line bg-surface p-[22px] text-ink no-underline transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
       <time
         dateTime={launch.date ?? undefined}

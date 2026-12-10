@@ -1,6 +1,6 @@
-import type { LaunchStatus } from '../../api/types';
-import { getStatusInfo } from '../../utils/status';
-import { Badge } from './Badge';
+import type { LaunchStatus } from '../../../api/types';
+import { getStatusInfo } from '../../../utils/status';
+import { Badge } from '../Badge';
 
 export interface StatusBadgeProps {
   status: LaunchStatus | null | undefined;

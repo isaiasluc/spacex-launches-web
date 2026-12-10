@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { StatusTone } from '../../utils/status';
+import type { StatusTone } from '../../../utils/status';
 
 /**
  * Classes completas por tom. O Tailwind só gera as classes que encontra escritas por inteiro no código,
