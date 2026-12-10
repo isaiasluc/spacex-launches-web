@@ -12,7 +12,7 @@ const queryClient = new QueryClient({
     queries: {
       // A API já guarda cache de 10 min; no front, 1 min evita refazer a chamada a cada troca de tela.
       staleTime: 60_000,
-      retry: 1,
+      // Novas tentativas são definidas por query (shouldRetry em src/api/queries.ts).
       refetchOnWindowFocus: false,
     },
   },
