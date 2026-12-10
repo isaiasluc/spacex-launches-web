@@ -1,0 +1,34 @@
+@import 'tailwindcss';
+
+/* Tokens da Opção B (tema claro, cartões). Viram classes: bg-page, text-ink, border-line, bg-primary... */
+@theme {
+  --font-sans: 'Manrope Variable', system-ui, sans-serif;
+
+  --color-page: #f5f7fa;
+  --color-surface: #ffffff;
+  --color-line: #e2e8f0;
+  --color-ink: #0f172a;
+  --color-ink-soft: #475569;
+  --color-ink-muted: #64748b;
+  --color-placeholder: #dbe4f0;
+
+  --color-primary: #1d4ed8;
+  --color-primary-strong: #1e3a8a;
+  --color-primary-soft: #eff4ff;
+
+  /* Status dos lançamentos: fundo + texto */
+  --color-success-bg: #dcfce7;
+  --color-success-fg: #166534;
+  --color-warning-bg: #fef3c7;
+  --color-warning-fg: #92400e;
+  --color-danger-bg: #fee2e2;
+  --color-danger-fg: #991b1b;
+  --color-neutral-bg: #e2e8f0;
+  --color-neutral-fg: #334155;
+}
+
+@layer base {
+  body {
+    @apply bg-page font-sans text-ink antialiased;
+  }
+}
