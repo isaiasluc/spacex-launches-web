@@ -39,7 +39,14 @@ export function NextLaunchHero({ launch, isPending, error, onRetry, timeZone, no
 
   return (
     <section aria-labelledby={titleId} className={`${CARD} flex flex-wrap`}>
-      <LaunchImage src={launch.image} alt="" className="min-h-[220px] flex-[1_1_420px] sm:min-h-[340px]" />
+      {/*
+        A imagem fica dentro de um bloco com tamanho definido pelo layout e é posicionada para preenchê-lo.
+        Direto no flex, uma <img> não encolhe abaixo da largura original do arquivo (min-width: auto)
+        e uma foto grande quebraria a linha, empurrando o texto para baixo.
+      */}
+      <div className="relative min-h-[220px] min-w-0 flex-[1_1_420px] sm:min-h-[340px]">
+        <LaunchImage src={launch.image} alt="" className="absolute inset-0 h-full w-full" />
+      </div>
 
       <div className="flex flex-[1_1_420px] flex-col gap-[18px] p-6 sm:p-9">
         <div className="flex flex-wrap items-center gap-2">

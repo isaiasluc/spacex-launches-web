@@ -1,0 +1,23 @@
+import { formatFullDate } from '../../../utils/date';
+
+export interface StaleNoticeProps {
+  /** `meta.cachedAt` da resposta: quando a API buscou o dado na LL2. */
+  cachedAt: string;
+  timeZone?: string;
+}
+
+/**
+ * Aviso de dados desatualizados (molécula). Aparece quando a API respondeu com `meta.stale: true`,
+ * ou seja, a LL2 está fora e a API devolveu o último dado que tinha.
+ */
+export function StaleNotice({ cachedAt, timeZone }: StaleNoticeProps) {
+  return (
+    <p role="status" className="m-0 rounded-xl border border-warning-bg bg-warning-bg px-4 py-3 text-sm text-warning-fg">
+      A fonte dos dados está fora do ar no momento. Mostrando as informações de{' '}
+      <time dateTime={cachedAt} className="font-semibold">
+        {formatFullDate(cachedAt, { timeZone })}
+      </time>
+      .
+    </p>
+  );
+}

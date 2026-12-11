@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 
 export interface HomeTemplateProps {
+  /** Avisos no topo da página, ex.: dados desatualizados. Opcional. */
+  notice?: ReactNode;
   /** Destaque do próximo lançamento. */
   hero: ReactNode;
   /** Seção de próximos lançamentos. */
@@ -10,12 +12,13 @@ export interface HomeTemplateProps {
 }
 
 /**
- * Disposição da página inicial (template): destaque no topo, depois próximos e passados.
+ * Disposição da página inicial (template): avisos, destaque no topo, depois próximos e passados.
  * Não conhece dados: recebe cada parte já pronta. Define as âncoras #proximos e #passados do menu.
  */
-export function HomeTemplate({ hero, upcoming, past }: HomeTemplateProps) {
+export function HomeTemplate({ notice, hero, upcoming, past }: HomeTemplateProps) {
   return (
     <div className="flex flex-col gap-12">
+      {notice ? <div className="-mb-6">{notice}</div> : null}
       {hero}
       <div id="proximos" className="scroll-mt-6">
         {upcoming}

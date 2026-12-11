@@ -17,3 +17,12 @@ describe('HomeTemplate', () => {
     expect(screen.getByText('passados').closest('#passados')).not.toBeNull();
   });
 });
+
+describe('HomeTemplate notice', () => {
+  it('mostra o aviso antes do destaque, quando existe', () => {
+    render(<HomeTemplate notice={<p>aviso</p>} hero={<p>destaque</p>} upcoming={null} past={null} />);
+
+    const texts = screen.getAllByText(/aviso|destaque/).map((el) => el.textContent);
+    expect(texts).toEqual(['aviso', 'destaque']);
+  });
+});

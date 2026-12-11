@@ -1,5 +1,6 @@
 import { Outlet, Route, Routes } from 'react-router';
 import { PageLayout } from './components/templates';
+import { HomePage } from './pages';
 
 /** Rotas da aplicação. Todas as páginas ficam dentro do PageLayout (cabeçalho, conteúdo, rodapé). */
 export function App() {
@@ -12,7 +13,7 @@ export function App() {
           </PageLayout>
         }
       >
-        <Route index element={<p className="text-ink-soft">Página inicial em construção.</p>} />
+        <Route index element={<HomePage />} />
         <Route path="*" element={<p className="text-ink-soft">Página não encontrada.</p>} />
       </Route>
     </Routes>
