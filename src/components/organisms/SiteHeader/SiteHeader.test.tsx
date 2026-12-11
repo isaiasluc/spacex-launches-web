@@ -18,30 +18,30 @@ describe('SiteHeader', () => {
     expect(screen.getByRole('link', { name: 'SpaceX Launches' })).toHaveAttribute('href', '/');
   });
 
-  it('o menu leva às seções da página inicial', () => {
+  it('o menu leva às páginas de próximos e passados', () => {
     renderAt('/');
 
-    expect(screen.getByRole('link', { name: 'Próximos' })).toHaveAttribute('href', '/#proximos');
-    expect(screen.getByRole('link', { name: 'Passados' })).toHaveAttribute('href', '/#passados');
+    expect(screen.getByRole('link', { name: 'Próximos' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Passados' })).toHaveAttribute('href', '/past');
   });
 
-  it('na inicial sem hash, "Próximos" fica ativo', () => {
+  it('em /, "Próximos" é a página atual', () => {
     renderAt('/');
 
-    expect(screen.getByRole('link', { name: 'Próximos' })).toHaveAttribute('aria-current', 'location');
+    expect(screen.getByRole('link', { name: 'Próximos' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Passados' })).not.toHaveAttribute('aria-current');
   });
 
-  it('com #passados, "Passados" fica ativo', () => {
-    renderAt('/#passados');
+  it('em /past, "Passados" é a página atual', () => {
+    renderAt('/past');
 
-    expect(screen.getByRole('link', { name: 'Passados' })).toHaveAttribute('aria-current', 'location');
+    expect(screen.getByRole('link', { name: 'Passados' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Próximos' })).not.toHaveAttribute('aria-current');
   });
 
-  it('fora da página inicial, nenhum item fica ativo', () => {
+  it('no detalhe de um lançamento, nenhum item fica ativo', () => {
     renderAt('/launches/abc');
 
-    expect(screen.getByRole('navigation', { name: 'Seções' }).querySelector('[aria-current]')).toBeNull();
+    expect(screen.getByRole('navigation', { name: 'Principal' }).querySelector('[aria-current]')).toBeNull();
   });
 });

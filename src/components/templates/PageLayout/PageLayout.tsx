@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useScrollToHash } from '../../../hooks/useScrollToHash';
+import { useScrollToTop } from '../../../hooks/useScrollToTop';
 import { SiteFooter, SiteHeader } from '../../organisms';
 
 export interface PageLayoutProps {
@@ -11,7 +11,7 @@ export interface PageLayoutProps {
  * O rodapé fica sempre no fim da tela, mesmo com pouco conteúdo.
  */
 export function PageLayout({ children }: PageLayoutProps) {
-  useScrollToHash();
+  useScrollToTop();
 
   return (
     <div className="flex min-h-screen flex-col">

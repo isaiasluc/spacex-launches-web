@@ -1,2 +1,2 @@
-export * from './HomeTemplate';
+export * from './LaunchesTemplate';
 export * from './PageLayout';

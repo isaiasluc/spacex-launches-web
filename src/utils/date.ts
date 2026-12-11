@@ -75,6 +75,17 @@ export function formatFullDate(iso: string | null | undefined, options: DateForm
   return `${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute}`;
 }
 
+/** Minutos → "2d 6h 34min", "6h 5min" ou "12min". */
+function formatDuration(totalMinutes: number): string {
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+
+  if (days > 0) return `${days}d ${hours}h ${minutes}min`;
+  if (hours > 0) return `${hours}h ${minutes}min`;
+  return `${minutes}min`;
+}
+
 /**
  * Tempo até a data, para "Faltam ...": "2d 6h 34min", "6h 5min", "12min".
  * Devolve null se a data já passou ou não existe.
@@ -84,13 +95,17 @@ export function formatTimeUntil(iso: string | null | undefined, now: Date = new 
   if (!date) return null;
 
   const totalMinutes = Math.floor((date.getTime() - now.getTime()) / 60_000);
-  if (totalMinutes < 0) return null;
+  return totalMinutes < 0 ? null : formatDuration(totalMinutes);
+}
 
-  const days = Math.floor(totalMinutes / 1440);
-  const hours = Math.floor((totalMinutes % 1440) / 60);
-  const minutes = totalMinutes % 60;
+/**
+ * Tempo desde a data, para "Há ...": "2d 19h 36min", "3h 2min", "5min".
+ * Devolve null se a data ainda não chegou ou não existe.
+ */
+export function formatTimeSince(iso: string | null | undefined, now: Date = new Date()): string | null {
+  const date = parse(iso);
+  if (!date) return null;
 
-  if (days > 0) return `${days}d ${hours}h ${minutes}min`;
-  if (hours > 0) return `${hours}h ${minutes}min`;
-  return `${minutes}min`;
+  const totalMinutes = Math.floor((now.getTime() - date.getTime()) / 60_000);
+  return totalMinutes < 0 ? null : formatDuration(totalMinutes);
 }

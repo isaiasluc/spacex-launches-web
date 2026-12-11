@@ -1,0 +1,169 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { api } from '../../api/client';
+import { ApiError } from '../../api/errors';
+import type { LaunchList, LaunchListKind } from '../../api/types';
+import { pastList, upcomingList } from '../../test/fixtures';
+import { createQueryWrapper } from '../../test/render';
+import { LaunchesPage } from './LaunchesPage';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+type Responder = LaunchList | Error | (() => Promise<LaunchList>);
+
+/** Troca o api.getLaunches por uma versão que responde conforme a lista pedida. */
+function mockApi({ upcoming = upcomingList, past = pastList }: { upcoming?: Responder; past?: Responder } = {}) {
+  const byKind: Record<LaunchListKind, Responder> = { upcoming, past };
+  return vi.spyOn(api, 'getLaunches').mockImplementation(async (kind) => {
+    const responder = byKind[kind];
+    if (responder instanceof Error) throw responder;
+    if (typeof responder === 'function') return responder();
+    return responder;
+  });
+}
+
+function renderPage(kind: LaunchListKind) {
+  const { Wrapper } = createQueryWrapper();
+  return render(
+    <Wrapper>
+      <MemoryRouter>
+        <LaunchesPage kind={kind} />
+      </MemoryRouter>
+    </Wrapper>,
+  );
+}
+
+const upstreamError = () => new ApiError('LL2 fora', 502, 'UPSTREAM_ERROR');
+const callsFor = (spy: ReturnType<typeof mockApi>, kind: LaunchListKind) => spy.mock.calls.filter(([k]) => k === kind).length;
+
+describe('LaunchesPage', () => {
+  describe('Próximos (kind="upcoming")', () => {
+    it('mostra o próximo lançamento no destaque e o resto na grade, só com a lista de próximos', async () => {
+      const spy = mockApi();
+      renderPage('upcoming');
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Falcon 9 Block 5 | NROL-105' })).toBeInTheDocument();
+      expect(screen.getByText('Próximo lançamento')).toBeInTheDocument();
+
+      const grid = screen.getByRole('region', { name: 'Próximos lançamentos' });
+      expect(within(grid).getAllByRole('listitem')).toHaveLength(1);
+      expect(within(grid).getByRole('heading', { name: 'Exemplo' })).toBeInTheDocument();
+      expect(within(grid).queryByText('NROL-105')).not.toBeInTheDocument();
+
+      expect(callsFor(spy, 'upcoming')).toBe(1);
+      expect(callsFor(spy, 'past')).toBe(0);
+    });
+
+    it('com só um lançamento, a grade avisa que não há outros', async () => {
+      mockApi({ upcoming: { data: [upcomingList.data[0]!], meta: { ...upcomingList.meta, count: 1 } } });
+      renderPage('upcoming');
+
+      await screen.findByRole('heading', { level: 1 });
+      expect(screen.getByText('Nenhum outro lançamento programado por enquanto.')).toBeInTheDocument();
+    });
+
+    it('sem nenhum lançamento, o destaque avisa e a grade não aparece', async () => {
+      mockApi({ upcoming: { data: [], meta: { ...upcomingList.meta, count: 0 } } });
+      renderPage('upcoming');
+
+      expect(await screen.findByText('Nenhum lançamento futuro programado no momento.')).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Próximos lançamentos' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('Passados (kind="past")', () => {
+    it('mostra o último lançamento no destaque e os anteriores na grade, só com a lista de passados', async () => {
+      const spy = mockApi();
+      renderPage('past');
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Falcon 9 Block 5 | Starlink Group 10-30' })).toBeInTheDocument();
+      expect(screen.getByText('Último lançamento')).toBeInTheDocument();
+      expect(screen.getByText('Há')).toBeInTheDocument();
+
+      const grid = screen.getByRole('region', { name: 'Lançamentos anteriores' });
+      expect(within(grid).getAllByRole('listitem')).toHaveLength(1);
+      expect(within(grid).getByRole('heading', { name: 'Exemplo com falha' })).toBeInTheDocument();
+      expect(within(grid).getByText('Falha')).toBeInTheDocument();
+
+      expect(callsFor(spy, 'past')).toBe(1);
+      expect(callsFor(spy, 'upcoming')).toBe(0);
+    });
+
+    it('com só um lançamento, a grade avisa que não há anteriores', async () => {
+      mockApi({ past: { data: [pastList.data[0]!], meta: { ...pastList.meta, count: 1 } } });
+      renderPage('past');
+
+      await screen.findByRole('heading', { level: 1 });
+      expect(screen.getByText('Nenhum lançamento anterior encontrado.')).toBeInTheDocument();
+    });
+
+    it('sem nenhum lançamento, o destaque avisa e a grade não aparece', async () => {
+      mockApi({ past: { data: [], meta: { ...pastList.meta, count: 0 } } });
+      renderPage('past');
+
+      expect(await screen.findByText('Nenhum lançamento passado encontrado.')).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Lançamentos anteriores' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe.each([
+    ['upcoming', 'Carregando o próximo lançamento', 'Carregando próximos lançamentos'],
+    ['past', 'Carregando o último lançamento', 'Carregando lançamentos anteriores'],
+  ] as const)('estados (%s)', (kind, heroLoading, gridLoading) => {
+    it('mostra esqueletos no destaque e na grade enquanto carrega', () => {
+      mockApi({ [kind]: () => new Promise(() => {}) });
+      renderPage(kind);
+
+      expect(screen.getByLabelText(heroLoading)).toBeInTheDocument();
+      expect(screen.getByLabelText(gridLoading)).toBeInTheDocument();
+    });
+
+    it('em erro, mostra a mensagem uma vez só (no destaque) e esconde a grade', async () => {
+      mockApi({ [kind]: upstreamError() });
+      renderPage(kind);
+
+      await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(1));
+      expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível buscar os lançamentos agora.');
+      expect(screen.queryByRole('region')).not.toBeInTheDocument();
+    });
+
+    it('"Tentar de novo" busca outra vez e mostra os dados quando a API volta', async () => {
+      let attempts = 0;
+      const data = kind === 'upcoming' ? upcomingList : pastList;
+      const spy = mockApi({
+        [kind]: async () => {
+          attempts += 1;
+          if (attempts <= 2) throw upstreamError(); // 1ª tentativa + a nova tentativa automática
+          return data;
+        },
+      });
+      renderPage(kind);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }));
+
+      expect(await screen.findByRole('heading', { level: 1, name: data.data[0]!.name })).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(callsFor(spy, kind)).toBe(3);
+    });
+
+    it('avisa quando a API devolveu dados antigos (stale), e só nesse caso', async () => {
+      const data = kind === 'upcoming' ? upcomingList : pastList;
+      mockApi({ [kind]: { ...data, meta: { ...data.meta, stale: true } } });
+      renderPage(kind);
+
+      expect(await screen.findByRole('status')).toHaveTextContent('A fonte dos dados está fora do ar no momento.');
+    });
+
+    it('sem aviso com dados atualizados', async () => {
+      mockApi();
+      renderPage(kind);
+
+      await screen.findByRole('heading', { level: 1 });
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+  });
+});

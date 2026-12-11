@@ -1,13 +1,15 @@
 import { useId } from 'react';
-import type { Launch } from '../../../api/types';
+import type { Launch, LaunchListKind } from '../../../api/types';
 import { useNow } from '../../../hooks/useNow';
-import { formatLaunchDate, formatTimeUntil } from '../../../utils/date';
+import { formatLaunchDate, formatTimeSince, formatTimeUntil } from '../../../utils/date';
 import { getShortLocation } from '../../../utils/launch';
 import { Badge, ButtonLink, LaunchImage, Skeleton, StatusBadge } from '../../atoms';
 import { ErrorState, InfoItem } from '../../molecules';
 
-export interface NextLaunchHeroProps {
-  /** O próximo lançamento (primeiro item da lista de próximos). */
+export interface LaunchHeroProps {
+  /** "upcoming": próximo lançamento, com "Faltam". "past": último lançamento, com "Há". */
+  kind: LaunchListKind;
+  /** O lançamento em destaque (primeiro item da lista). */
   launch: Launch | undefined;
   isPending?: boolean;
   error?: unknown;
@@ -17,25 +19,45 @@ export interface NextLaunchHeroProps {
   now?: Date;
 }
 
+/** O que muda entre o destaque do próximo e o do último lançamento. */
+const TEXT: Record<LaunchListKind, { label: string; timeLabel: string; empty: string; loading: string }> = {
+  upcoming: {
+    label: 'Próximo lançamento',
+    timeLabel: 'Faltam',
+    empty: 'Nenhum lançamento futuro programado no momento.',
+    loading: 'Carregando o próximo lançamento',
+  },
+  past: {
+    label: 'Último lançamento',
+    timeLabel: 'Há',
+    empty: 'Nenhum lançamento passado encontrado.',
+    loading: 'Carregando o último lançamento',
+  },
+};
+
 const CARD = 'overflow-hidden rounded-[20px] border border-line bg-surface';
 
-/** Destaque do próximo lançamento (organismo): imagem, status, nome, data, "Faltam...", local, órbita e "Ver detalhes". */
-export function NextLaunchHero({ launch, isPending, error, onRetry, timeZone, now: fixedNow }: NextLaunchHeroProps) {
+/**
+ * Destaque de um lançamento (organismo): imagem, status, nome, data, tempo até (ou desde) o lançamento,
+ * local, órbita e "Ver detalhes". Usado para o próximo lançamento e para o último.
+ */
+export function LaunchHero({ kind, launch, isPending, error, onRetry, timeZone, now: fixedNow }: LaunchHeroProps) {
   const liveNow = useNow();
   const now = fixedNow ?? liveNow;
   const titleId = useId();
+  const text = TEXT[kind];
 
-  if (isPending) return <HeroSkeleton />;
+  if (isPending) return <HeroSkeleton label={text.loading} />;
   if (error) return <ErrorState error={error} onRetry={onRetry} />;
   if (!launch) {
     return (
       <section className={`${CARD} p-9`}>
-        <p className="m-0 text-ink-soft">Nenhum lançamento futuro programado no momento.</p>
+        <p className="m-0 text-ink-soft">{text.empty}</p>
       </section>
     );
   }
 
-  const timeUntil = formatTimeUntil(launch.date, now);
+  const elapsed = kind === 'upcoming' ? formatTimeUntil(launch.date, now) : formatTimeSince(launch.date, now);
 
   return (
     <section aria-labelledby={titleId} className={`${CARD} flex flex-wrap`}>
@@ -50,7 +72,7 @@ export function NextLaunchHero({ launch, isPending, error, onRetry, timeZone, no
 
       <div className="flex flex-[1_1_420px] flex-col gap-[18px] p-6 sm:p-9">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[13px] font-semibold text-primary">Próximo lançamento</span>
+          <span className="text-[13px] font-semibold text-primary">{text.label}</span>
           <StatusBadge status={launch.status} />
           {launch.webcast.live && <Badge tone="danger">Ao vivo</Badge>}
         </div>
@@ -63,7 +85,7 @@ export function NextLaunchHero({ launch, isPending, error, onRetry, timeZone, no
           <InfoItem label="Data">
             <time dateTime={launch.date ?? undefined}>{formatLaunchDate(launch.date, { timeZone, now })}</time>
           </InfoItem>
-          <InfoItem label="Faltam">{timeUntil ?? 'A definir'}</InfoItem>
+          <InfoItem label={text.timeLabel}>{elapsed ?? 'A definir'}</InfoItem>
           <InfoItem label="Local">{getShortLocation(launch) ?? 'A definir'}</InfoItem>
           <InfoItem label="Órbita">{launch.mission?.orbit ?? 'A definir'}</InfoItem>
         </dl>
@@ -76,9 +98,9 @@ export function NextLaunchHero({ launch, isPending, error, onRetry, timeZone, no
   );
 }
 
-function HeroSkeleton() {
+function HeroSkeleton({ label }: { label: string }) {
   return (
-    <section aria-busy="true" aria-label="Carregando o próximo lançamento" className={`${CARD} flex flex-wrap`}>
+    <section aria-busy="true" aria-label={label} className={`${CARD} flex flex-wrap`}>
       <Skeleton className="min-h-[220px] flex-[1_1_420px] rounded-none sm:min-h-[340px]" />
       <div className="flex flex-[1_1_420px] flex-col gap-[18px] p-6 sm:p-9">
         <Skeleton className="h-5 w-40" />

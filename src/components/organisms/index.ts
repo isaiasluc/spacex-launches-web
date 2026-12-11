@@ -1,4 +1,4 @@
 export * from './LaunchGridSection';
-export * from './NextLaunchHero';
+export * from './LaunchHero';
 export * from './SiteFooter';
 export * from './SiteHeader';

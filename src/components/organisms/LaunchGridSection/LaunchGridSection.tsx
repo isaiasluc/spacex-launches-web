@@ -13,8 +13,6 @@ export interface LaunchGridSectionProps {
   error?: unknown;
   onRetry?: () => void;
   emptyMessage?: string;
-  /** Âncora da seção, ex.: "proximos" para o link do cabeçalho. */
-  id?: string;
   timeZone?: string;
 }
 
@@ -33,7 +31,6 @@ export function LaunchGridSection({
   error,
   onRetry,
   emptyMessage = 'Nenhum lançamento encontrado.',
-  id,
   timeZone,
 }: LaunchGridSectionProps) {
   const [expanded, setExpanded] = useState(false);
@@ -45,7 +42,7 @@ export function LaunchGridSection({
   const canExpand = !isPending && !error && total > initialCount;
 
   return (
-    <section id={id} aria-labelledby={titleId} className="flex flex-col gap-5">
+    <section aria-labelledby={titleId} className="flex flex-col gap-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id={titleId} className="m-0 text-[26px] font-extrabold tracking-tight">
           {title}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatFullDate, formatLaunchDate, formatTimeUntil } from './date';
+import { formatFullDate, formatLaunchDate, formatTimeSince, formatTimeUntil } from './date';
 
 const SP = 'America/Sao_Paulo';
 const now = new Date('2026-12-10T17:46:00Z'); // 10 dez 2026, 14:46 em Brasília
@@ -50,5 +50,20 @@ describe('formatTimeUntil', () => {
   it('null para datas que já passaram ou não existem', () => {
     expect(formatTimeUntil('2026-12-01T00:00:00Z', now)).toBeNull();
     expect(formatTimeUntil(null, now)).toBeNull();
+  });
+});
+
+describe('formatTimeSince', () => {
+  it.each([
+    ['2026-12-08T02:10:00Z', '2d 15h 36min'],
+    ['2026-12-10T14:44:00Z', '3h 2min'],
+    ['2026-12-10T17:41:00Z', '5min'],
+  ])('desde %s → %s', (iso, expected) => {
+    expect(formatTimeSince(iso, now)).toBe(expected);
+  });
+
+  it('null para datas futuras ou que não existem', () => {
+    expect(formatTimeSince('2026-12-13T00:20:00Z', now)).toBeNull();
+    expect(formatTimeSince(null, now)).toBeNull();
   });
 });
