@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from './api/client';
 import { App } from './App';
-import { pastList, upcomingList } from './test/fixtures';
+import { launchDetailResponse, pastList, upcomingList } from './test/fixtures';
 import { createQueryWrapper } from './test/render';
 
 afterEach(() => {
@@ -13,6 +13,7 @@ afterEach(() => {
 
 function renderAt(path: string) {
   vi.spyOn(api, 'getLaunches').mockImplementation(async (kind) => (kind === 'upcoming' ? upcomingList : pastList));
+  vi.spyOn(api, 'getLaunch').mockResolvedValue(launchDetailResponse);
   const { Wrapper } = createQueryWrapper();
   return render(
     <Wrapper>
@@ -50,9 +51,26 @@ describe('App', () => {
     expect(await screen.findByText('Próximo lançamento')).toBeInTheDocument();
   });
 
-  it('mostra aviso em rota desconhecida', () => {
+  it('a rota /launches/:id mostra a página de detalhes', async () => {
+    renderAt(`/launches/${launchDetailResponse.data.id}`);
+
+    expect(await screen.findByRole('region', { name: 'Foguete' })).toBeInTheDocument();
+  });
+
+  it('do cartão de um lançamento para o detalhe, e "Voltar" de volta para a lista', async () => {
+    renderAt('/past');
+    await screen.findByText('Último lançamento');
+
+    await userEvent.click(screen.getByRole('link', { name: 'Ver detalhes' }));
+    expect(await screen.findByRole('region', { name: 'Foguete' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('link', { name: 'Voltar para os lançamentos' }));
+    expect(await screen.findByText('Último lançamento')).toBeInTheDocument();
+  });
+
+  it('rota desconhecida mostra "Página não encontrada"', () => {
     renderAt('/nao-existe');
 
-    expect(screen.getByText('Página não encontrada.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Página não encontrada' })).toBeInTheDocument();
   });
 });

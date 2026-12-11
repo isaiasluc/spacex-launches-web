@@ -1,5 +1,6 @@
 export * from './BoostersSection';
 export * from './LaunchDetailHeader';
+export * from './LaunchDetailSkeleton';
 export * from './LaunchGridSection';
 export * from './LaunchHero';
 export * from './LaunchSummary';
