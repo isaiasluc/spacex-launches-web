@@ -109,3 +109,45 @@ export function formatTimeSince(iso: string | null | undefined, now: Date = new 
   const totalMinutes = Math.floor((now.getTime() - date.getTime()) / 60_000);
   return totalMinutes < 0 ? null : formatDuration(totalMinutes);
 }
+
+const PRECISION_LABELS: Record<string, string> = {
+  Second: 'segundo',
+  Minute: 'minuto',
+  Hour: 'hora',
+  Morning: 'manhã',
+  Afternoon: 'tarde',
+  Day: 'dia',
+  Week: 'semana',
+  Month: 'mês',
+  Quarter: 'trimestre',
+  Half: 'semestre',
+  Year: 'ano',
+  'Fiscal Year': 'ano fiscal',
+  Decade: 'década',
+};
+
+/** Precisão da LL2 em português: "Minute" → "minuto". Desconhecida: o valor original. */
+export function formatPrecision(precision: string | null | undefined): string | null {
+  if (!precision) return null;
+  return PRECISION_LABELS[precision] ?? precision;
+}
+
+/**
+ * Janela de lançamento: "21:20 às 01:20".
+ * Início igual ao fim vira "Instantânea, 21:20" (o foguete precisa sair naquele minuto exato).
+ */
+export function formatWindow(
+  start: string | null | undefined,
+  end: string | null | undefined,
+  options: Pick<DateFormatOptions, 'timeZone'> = {},
+): string | null {
+  const startDate = parse(start);
+  const endDate = parse(end);
+  if (!startDate || !endDate) return null;
+
+  const s = getParts(startDate, options.timeZone);
+  const e = getParts(endDate, options.timeZone);
+  const startTime = `${s.hour}:${s.minute}`;
+  if (startDate.getTime() === endDate.getTime()) return `Instantânea, ${startTime}`;
+  return `${startTime} às ${e.hour}:${e.minute}`;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatFullDate, formatLaunchDate, formatTimeSince, formatTimeUntil } from './date';
+import { formatFullDate, formatLaunchDate, formatPrecision, formatTimeSince, formatTimeUntil, formatWindow } from './date';
 
 const SP = 'America/Sao_Paulo';
 const now = new Date('2026-12-10T17:46:00Z'); // 10 dez 2026, 14:46 em Brasília
@@ -65,5 +65,34 @@ describe('formatTimeSince', () => {
   it('null para datas futuras ou que não existem', () => {
     expect(formatTimeSince('2026-12-13T00:20:00Z', now)).toBeNull();
     expect(formatTimeSince(null, now)).toBeNull();
+  });
+});
+
+describe('formatPrecision', () => {
+  it.each([
+    ['Minute', 'minuto'],
+    ['Day', 'dia'],
+    ['Month', 'mês'],
+    ['Algo Novo', 'Algo Novo'],
+  ])('%s → %s', (precision, expected) => {
+    expect(formatPrecision(precision)).toBe(expected);
+  });
+
+  it('null sem precisão', () => {
+    expect(formatPrecision(null)).toBeNull();
+  });
+});
+
+describe('formatWindow', () => {
+  it('início e fim no fuso local', () => {
+    expect(formatWindow('2026-12-13T00:20:00Z', '2026-12-13T04:20:00Z', { timeZone: SP })).toBe('21:20 às 01:20');
+  });
+
+  it('janela instantânea', () => {
+    expect(formatWindow('2026-12-13T00:20:00Z', '2026-12-13T00:20:00Z', { timeZone: SP })).toBe('Instantânea, 21:20');
+  });
+
+  it('null se faltar uma das pontas', () => {
+    expect(formatWindow(null, '2026-12-13T00:20:00Z')).toBeNull();
   });
 });

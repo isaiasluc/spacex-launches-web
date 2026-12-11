@@ -1,4 +1,4 @@
-import type { LaunchStatus } from '../api/types';
+import type { Landing, LaunchStatus } from '../api/types';
 
 /** Tom visual do selo. Cada tom tem um par de cores nos tokens (bg + fg) em src/index.css. */
 export type StatusTone = 'success' | 'warning' | 'danger' | 'neutral';
@@ -24,4 +24,16 @@ const STATUS_BY_ABBREV: Record<string, StatusInfo> = {
 export function getStatusInfo(status: LaunchStatus | null | undefined): StatusInfo {
   if (!status) return { label: 'Sem status', tone: 'neutral' };
   return STATUS_BY_ABBREV[status.abbrev] ?? { label: status.name, tone: 'neutral' };
+}
+
+/**
+ * Resultado do pouso de um booster.
+ * - sem tentativa: o booster não pousa (é descartado)
+ * - success null: ainda não aconteceu (lançamento futuro)
+ */
+export function getLandingInfo(landing: Landing | null | undefined): StatusInfo {
+  if (!landing || landing.attempt === false) return { label: 'Sem tentativa de pouso', tone: 'neutral' };
+  if (landing.success === true) return { label: 'Pousou', tone: 'success' };
+  if (landing.success === false) return { label: 'Pouso falhou', tone: 'danger' };
+  return { label: 'Resultado após o lançamento', tone: 'neutral' };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getStatusInfo } from './status';
+import { getLandingInfo, getStatusInfo } from './status';
 
 describe('getStatusInfo', () => {
   it.each([
@@ -24,5 +24,19 @@ describe('getStatusInfo', () => {
 
   it('sem status', () => {
     expect(getStatusInfo(null)).toEqual({ label: 'Sem status', tone: 'neutral' });
+  });
+});
+
+describe('getLandingInfo', () => {
+  const landing = { attempt: true, success: null, location: null, locationAbbrev: null, type: null, description: null, downrangeKm: null };
+
+  it.each([
+    [{ ...landing, success: true }, 'Pousou', 'success'],
+    [{ ...landing, success: false }, 'Pouso falhou', 'danger'],
+    [landing, 'Resultado após o lançamento', 'neutral'],
+    [{ ...landing, attempt: false }, 'Sem tentativa de pouso', 'neutral'],
+    [null, 'Sem tentativa de pouso', 'neutral'],
+  ])('%#: %s → %s', (value, label, tone) => {
+    expect(getLandingInfo(value)).toEqual({ label, tone });
   });
 });
