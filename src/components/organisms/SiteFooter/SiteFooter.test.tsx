@@ -10,6 +10,5 @@ describe('SiteFooter', () => {
     expect(link).toHaveAttribute('href', 'https://thespacedevs.com/llapi');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noreferrer');
-    expect(screen.getByRole('contentinfo')).toHaveTextContent('sem vínculo com a SpaceX');
   });
 });

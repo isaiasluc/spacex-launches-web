@@ -39,6 +39,11 @@ O front sobe em `http://localhost:5173`. Em dev, toda chamada para `/api/*` pass
 | Testes | Vitest, Testing Library, jsdom |
 | Teste A/B (feature flag e eventos) | PostHog (`posthog-js` + `@posthog/react`) |
 
+**Modo escuro:** segue o tema do sistema (`prefers-color-scheme`) e o botão de sol/lua no cabeçalho alterna entre
+claro e escuro; a escolha fica no `localStorage` e passa a valer sobre o sistema. Um script no `index.html` aplica o
+tema antes da primeira pintura (sem piscar), e as cores são os mesmos tokens de `src/index.css` com outros valores
+em `[data-theme='dark']`.
+
 ## Variáveis de ambiente
 
 | Variável | Padrão | Uso |

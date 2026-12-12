@@ -5,6 +5,23 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SpaceX Launches</title>
+    <!--
+      Aplica o tema antes da primeira pintura, para a página não piscar clara quando o modo escuro está ativo.
+      Mesma regra do useTheme (src/hooks/useTheme.ts): escolha salva no localStorage, senão o tema do sistema.
+    -->
+    <script id="theme-init">
+      (function () {
+        var theme;
+        try {
+          theme = localStorage.getItem('theme');
+        } catch (e) {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

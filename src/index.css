@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 
 /* Tokens da Opção B (tema claro, cartões). Viram classes: bg-page, text-ink, border-line, bg-primary... */
+/* O modo escuro só troca os valores (bloco [data-theme='dark'] abaixo): os componentes não mudam. */
 @theme {
   --font-sans: 'Manrope Variable', system-ui, sans-serif;
 
@@ -15,6 +16,8 @@
   --color-primary: #1d4ed8;
   --color-primary-strong: #1e3a8a;
   --color-primary-soft: #eff4ff;
+  /* Texto sobre fundo primary (botão principal, link "Pular para o conteúdo") */
+  --color-on-primary: #ffffff;
 
   /* Status dos lançamentos: fundo + texto */
   --color-success-bg: #dcfce7;
@@ -25,6 +28,34 @@
   --color-danger-fg: #991b1b;
   --color-neutral-bg: #e2e8f0;
   --color-neutral-fg: #334155;
+}
+
+/*
+ * Modo escuro. O data-theme é posto no <html> pelo script do index.html (antes da primeira pintura, sem piscar)
+ * e depois pelo useTheme. Os pares texto/fundo mantêm contraste AA.
+ */
+[data-theme='dark'] {
+  --color-page: #0b1120;
+  --color-surface: #131c2e;
+  --color-line: #27334a;
+  --color-ink: #e2e8f0;
+  --color-ink-soft: #cbd5e1;
+  --color-ink-muted: #94a3b8;
+  --color-placeholder: #1e293b;
+
+  --color-primary: #60a5fa;
+  --color-primary-strong: #93c5fd;
+  --color-primary-soft: #172554;
+  --color-on-primary: #0b1120;
+
+  --color-success-bg: #14532d;
+  --color-success-fg: #bbf7d0;
+  --color-warning-bg: #451a03;
+  --color-warning-fg: #fde68a;
+  --color-danger-bg: #450a0a;
+  --color-danger-fg: #fecaca;
+  --color-neutral-bg: #1e293b;
+  --color-neutral-fg: #cbd5e1;
 }
 
 @layer base {

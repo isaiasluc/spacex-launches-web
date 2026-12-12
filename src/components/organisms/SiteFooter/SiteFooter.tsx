@@ -10,7 +10,6 @@ export function SiteFooter() {
           </a>{' '}
           (The Space Devs).
         </p>
-        <p className="m-0">Projeto independente, sem vínculo com a SpaceX.</p>
       </div>
     </footer>
   );

@@ -3,3 +3,4 @@ export { useLaunches } from './useLaunches';
 export { useNow } from './useNow';
 export { useScrollToTop } from './useScrollToTop';
 export { useHeroImageVariant } from './useHeroImageVariant';
+export { useTheme } from './useTheme';

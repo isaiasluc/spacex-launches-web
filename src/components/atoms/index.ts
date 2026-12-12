@@ -6,3 +6,4 @@ export * from './ExternalLink';
 export * from './LaunchImage';
 export * from './Skeleton';
 export * from './StatusBadge';
+export * from './ThemeToggle';

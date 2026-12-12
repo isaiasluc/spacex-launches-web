@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { SiteHeader } from './SiteHeader';
@@ -43,5 +44,17 @@ describe('SiteHeader', () => {
     renderAt('/launches/abc');
 
     expect(screen.getByRole('navigation', { name: 'Principal' }).querySelector('[aria-current]')).toBeNull();
+  });
+
+  it('o botão de tema alterna entre escuro e claro e guarda a escolha', async () => {
+    renderAt('/');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ativar modo escuro' }));
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+    expect(localStorage.getItem('theme')).toBe('dark');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ativar modo claro' }));
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    expect(localStorage.getItem('theme')).toBe('light');
   });
 });
