@@ -7,9 +7,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { App } from './App';
+import { initContentsquare } from './analytics/contentsquare';
 import { initPostHog, posthog } from './analytics/posthog';
 
 initPostHog();
+initContentsquare();
 
 const queryClient = new QueryClient({
   defaultOptions: {
