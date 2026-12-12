@@ -2,7 +2,7 @@ import type { LaunchListKind } from '../../api/types';
 import { StaleNotice } from '../../components/molecules';
 import { LaunchGridSection, LaunchHero } from '../../components/organisms';
 import { LaunchesTemplate } from '../../components/templates';
-import { useLaunches } from '../../hooks';
+import { useHeroImageVariant, useLaunches } from '../../hooks';
 
 export interface LaunchesPageProps {
   /** "upcoming": página Próximos (rota /). "past": página Passados (rota /past). */
@@ -23,6 +23,8 @@ const LIST_TEXT: Record<LaunchListKind, { title: string; empty: string }> = {
 export function LaunchesPage({ kind }: LaunchesPageProps) {
   const query = useLaunches(kind);
   const text = LIST_TEXT[kind];
+  // Teste A/B (PostHog): control mostra a foto no destaque, test não mostra.
+  const heroVariant = useHeroImageVariant();
 
   const [first, ...others] = query.data?.launches ?? [];
   // Durante o "Tentar de novo" o status continua "error"; tratar como carregando mostra o esqueleto e dá retorno ao clique.
@@ -42,6 +44,7 @@ export function LaunchesPage({ kind }: LaunchesPageProps) {
           isPending={loading}
           error={loading ? undefined : firstPageError}
           onRetry={() => void query.refetch()}
+          showImage={heroVariant === 'control'}
         />
       }
       list={

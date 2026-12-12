@@ -14,6 +14,8 @@ export interface LaunchHeroProps {
   isPending?: boolean;
   error?: unknown;
   onRetry?: () => void;
+  /** Mostra a foto do lançamento ao lado do texto. Padrão: true. É o que muda entre as variantes do teste A/B. */
+  showImage?: boolean;
   /** Para os testes: fixa o fuso e o "agora". No app, ficam o do navegador e a hora atual. */
   timeZone?: string;
   now?: Date;
@@ -41,13 +43,22 @@ const CARD = 'overflow-hidden rounded-[20px] border border-line bg-surface';
  * Destaque de um lançamento (organismo): imagem, status, nome, data, tempo até (ou desde) o lançamento,
  * local, órbita e "Ver detalhes". Usado para o próximo lançamento e para o último.
  */
-export function LaunchHero({ kind, launch, isPending, error, onRetry, timeZone, now: fixedNow }: LaunchHeroProps) {
+export function LaunchHero({
+  kind,
+  launch,
+  isPending,
+  error,
+  onRetry,
+  showImage = true,
+  timeZone,
+  now: fixedNow,
+}: LaunchHeroProps) {
   const liveNow = useNow();
   const now = fixedNow ?? liveNow;
   const titleId = useId();
   const text = TEXT[kind];
 
-  if (isPending) return <HeroSkeleton label={text.loading} />;
+  if (isPending) return <HeroSkeleton label={text.loading} showImage={showImage} />;
   if (error) return <ErrorState error={error} onRetry={onRetry} />;
   if (!launch) {
     return (
@@ -68,9 +79,11 @@ export function LaunchHero({ kind, launch, isPending, error, onRetry, timeZone, 
         Direto no flex, uma <img> não encolhe abaixo da largura original do arquivo (min-width: auto)
         e uma foto grande quebraria a linha, empurrando o texto para baixo.
       */}
-      <div className="relative min-h-[220px] min-w-0 flex-[1_1_420px] sm:min-h-[340px]">
-        <LaunchImage src={launch.image?.url} alt="" className="absolute inset-0 h-full w-full" />
-      </div>
+      {showImage && (
+        <div className="relative min-h-[220px] min-w-0 flex-[1_1_420px] sm:min-h-[340px]">
+          <LaunchImage src={launch.image?.url} alt="" className="absolute inset-0 h-full w-full" />
+        </div>
+      )}
 
       <div className="flex flex-[1_1_420px] flex-col gap-[18px] p-6 sm:p-9">
         <div className="flex flex-wrap items-center gap-2">
@@ -104,10 +117,10 @@ export function LaunchHero({ kind, launch, isPending, error, onRetry, timeZone, 
   );
 }
 
-function HeroSkeleton({ label }: { label: string }) {
+function HeroSkeleton({ label, showImage }: { label: string; showImage: boolean }) {
   return (
     <section aria-busy="true" aria-label={label} className={`${CARD} flex flex-wrap`}>
-      <Skeleton className="min-h-[220px] flex-[1_1_420px] rounded-none sm:min-h-[340px]" />
+      {showImage && <Skeleton className="min-h-[220px] flex-[1_1_420px] rounded-none sm:min-h-[340px]" />}
       <div className="flex flex-[1_1_420px] flex-col gap-[18px] p-6 sm:p-9">
         <Skeleton className="h-5 w-40" />
         <Skeleton className="h-10 w-4/5" />
