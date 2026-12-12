@@ -13,3 +13,9 @@ export type HeroImageVariant = 'control' | 'test';
  * o PostHog liga o evento à variante pelo visitante (distinct_id) que foi exposto à flag.
  */
 export const HERO_DETAILS_CLICKED_EVENT = 'hero_details_clicked';
+
+/**
+ * Nome da variável dinâmica com a variante do destaque no Contentsquare (antigo Hotjar).
+ * Serve para filtrar as gravações de sessão por variante e ver como as pessoas usam cada versão.
+ */
+export const HERO_IMAGE_VARIANT_CS_VAR = 'hero_image_variant';

@@ -1,6 +1,7 @@
 import { useFeatureFlagVariantKey } from '@posthog/react';
 import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { resetContentsquareVariables } from '../analytics/contentsquare';
 import { HERO_IMAGE_FLAG } from '../analytics/experiments';
 import { useHeroImageVariant } from './useHeroImageVariant';
 
@@ -10,6 +11,8 @@ const flagMock = vi.mocked(useFeatureFlagVariantKey);
 
 afterEach(() => {
   flagMock.mockReset();
+  resetContentsquareVariables();
+  delete window._uxa;
 });
 
 describe('useHeroImageVariant', () => {
@@ -35,5 +38,36 @@ describe('useHeroImageVariant', () => {
     flagMock.mockReturnValue(value);
 
     expect(renderHook(() => useHeroImageVariant()).result.current).toBe('control');
+  });
+
+  describe('envio da variante ao Contentsquare', () => {
+    it.each(['control', 'test'])('envia "%s" uma vez quando o sorteio chega', (value) => {
+      window._uxa = [];
+      flagMock.mockReturnValue(value);
+
+      renderHook(() => useHeroImageVariant()).unmount();
+      renderHook(() => useHeroImageVariant());
+
+      expect(window._uxa).toEqual([['trackDynamicVariable', { key: 'hero_image_variant', value }]]);
+    });
+
+    it.each([
+      ['flags carregando', undefined],
+      ['flag desligada', false],
+      ['valor inesperado', 'outra-variante'],
+    ])('não envia nada com %s', (_, value) => {
+      window._uxa = [];
+      flagMock.mockReturnValue(value);
+      renderHook(() => useHeroImageVariant());
+
+      expect(window._uxa).toEqual([]);
+    });
+
+    it('não envia quando o tag não foi iniciado (sem ID)', () => {
+      flagMock.mockReturnValue('test');
+      renderHook(() => useHeroImageVariant());
+
+      expect(window._uxa).toBeUndefined();
+    });
   });
 });

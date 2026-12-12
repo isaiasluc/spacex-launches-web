@@ -3,6 +3,9 @@ import { CONTENTSQUARE_TAG_ID } from '../config/env';
 /** Fila de comandos do tag do Contentsquare (antigo Hotjar). Funciona antes mesmo do script terminar de carregar. */
 type UxaCommand = [string, ...unknown[]];
 
+/** Último valor enviado de cada variável dinâmica, para não repetir o envio a cada montagem de página. */
+const sentVariables = new Map<string, string>();
+
 declare global {
   interface Window {
     _uxa?: UxaCommand[];
@@ -39,4 +42,20 @@ export function initContentsquare() {
  */
 export function trackContentsquarePageview(path: string) {
   window._uxa?.push(['trackPageview', path.replace('#', '?__')]);
+}
+
+/**
+ * Envia uma variável dinâmica ligada à sessão (ex.: variante do teste A/B).
+ * No Contentsquare dá para filtrar gravações e mapas de calor pelo valor dela.
+ * Vai na hora, sem precisar de uma nova pageview. Só envia se o tag foi iniciado e o valor mudou.
+ */
+export function trackContentsquareVariable(key: string, value: string) {
+  if (!window._uxa || sentVariables.get(key) === value) return;
+  sentVariables.set(key, value);
+  window._uxa.push(['trackDynamicVariable', { key, value }]);
+}
+
+/** Só para testes: esquece as variáveis já enviadas. */
+export function resetContentsquareVariables() {
+  sentVariables.clear();
 }
