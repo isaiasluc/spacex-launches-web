@@ -1,7 +1,9 @@
 # spacex-launches-web
 
 Frontend em React + TypeScript para os lançamentos da SpaceX. Consome a
-[spacex-launches-api](../spacex-launches-api) (Launch Library 2 por trás).
+[spacex-launches-api](https://github.com/isaiasluc/spacex-launches-api) (Launch Library 2 por trás).
+
+**No ar:** https://spacex-launches-web-alpha.vercel.app (Vercel), com a API em https://spacex-launches-api-production.up.railway.app (Railway).
 
 Layout: **Opção B** (tema claro, cartões, resumo lateral no detalhe).
 
@@ -38,6 +40,7 @@ O front sobe em `http://localhost:5173`. Em dev, toda chamada para `/api/*` pass
 | Fonte | Manrope (`@fontsource-variable/manrope`, sem depender do Google Fonts) |
 | Testes | Vitest, Testing Library, jsdom |
 | Teste A/B (feature flag e eventos) | PostHog (`posthog-js` + `@posthog/react`) |
+| Gravações de sessão e mapas de calor | Contentsquare (antigo Hotjar), pelo tag oficial |
 
 **Modo escuro:** segue o tema do sistema (`prefers-color-scheme`) e o botão de sol/lua no cabeçalho alterna entre
 claro e escuro; a escolha fica no `localStorage` e passa a valer sobre o sistema. Um script no `index.html` aplica o
@@ -48,10 +51,11 @@ em `[data-theme='dark']`.
 
 | Variável | Padrão | Uso |
 |---|---|---|
-| `VITE_API_URL` | `/api` | URL base da API no navegador. Em produção, a URL pública da API. |
+| `VITE_API_URL` | `/api` | URL base da API no navegador. Em produção também fica `/api`: o `vercel.json` repassa para a API no Railway. |
 | `API_PROXY_TARGET` | `http://localhost:3333` | Só em dev: para onde o proxy manda `/api`. |
 | `VITE_POSTHOG_KEY` | vazio | Chave do projeto no PostHog (`phc_...`). Vazia: o PostHog não é iniciado e todos veem o control. |
 | `VITE_POSTHOG_HOST` | `https://us.i.posthog.com` | Região do projeto no PostHog (`https://eu.i.posthog.com` para a Europa). |
+| `VITE_CONTENTSQUARE_TAG_ID` | vazio | ID do tag do Contentsquare (final de `t.contentsquare.net/uxa/<ID>.js`). Vazio: o script não é carregado. |
 
 ## Teste A/B (PostHog)
 
@@ -129,3 +133,35 @@ Para voltar ao sorteio normal, use `overrideFeatureFlags(false)`.
 - `LaunchHero.test.tsx`: com e sem foto (inclusive no esqueleto de carregamento) e o aviso de clique em "Ver detalhes".
 - `LaunchesPage.test.tsx`: com o PostHog simulado, cada variante mostra ou esconde a foto e o clique registra
   `hero_details_clicked` com `kind` e `launch_id`, nas duas páginas.
+
+## Gravações de sessão (Contentsquare, antigo Hotjar)
+
+O Hotjar passou a fazer parte da Contentsquare e não aceita mais contas novas: o cadastro grátis hoje é no
+Contentsquare Free, que tem as mesmas gravações de sessão e mapas de calor. A integração segue o padrão do PostHog:
+sem `VITE_CONTENTSQUARE_TAG_ID`, nada é carregado.
+
+| Arquivo | Papel |
+|---|---|
+| `src/analytics/contentsquare.ts` | Injeta o tag uma vez (fora do React) e expõe o envio de pageview e de variável dinâmica. |
+| `src/hooks/useContentsquarePageviews.ts` | No `PageLayout`: a cada troca de rota da SPA envia `trackPageview` (a primeira página o tag já conta sozinho). |
+| `src/hooks/useHeroImageVariant.ts` | Quando o PostHog sorteia a variante, envia `hero_image_variant` (`control` ou `test`) como variável dinâmica. |
+
+Decisões:
+
+- **Pageview manual nas rotas.** Numa SPA a troca de página não recarrega o documento, então o tag não perceberia.
+  O hook guarda o último caminho enviado para não contar duas vezes quando o StrictMode repete o efeito em dev.
+- **Variante como variável dinâmica (`trackDynamicVariable`).** Vale para a sessão e vai na hora, sem esperar outra
+  pageview. No Contentsquare dá para filtrar as gravações por `hero_image_variant` e ver como as pessoas usam cada
+  versão do destaque.
+- **Só a variante sorteada de fato.** Enquanto as flags carregam o hook devolve `control` provisório; esse valor não
+  é enviado, senão quem caísse no `test` seria rotulado errado. Só quem chega ao destaque recebe a variável.
+- O tag só coleta no domínio cadastrado no Contentsquare, então a validação é feita no site publicado.
+  O plano grátis grava cerca de 5% das sessões; as pageviews chegam em todas.
+
+## Deploy
+
+- **Vercel**, configurada pelo `vercel.json`: build do Vite (`dist`), `/api/*` reescrito para a API no Railway
+  (o navegador só fala com o domínio da Vercel, sem CORS, e `VITE_API_URL` fica no padrão `/api`) e as demais rotas
+  caem no `index.html`, para `/past` e `/launches/:id` abrirem direto.
+- Variáveis no painel da Vercel: `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST` e `VITE_CONTENTSQUARE_TAG_ID`. Elas entram
+  no build, então uma mudança só vale depois de um novo deploy.
