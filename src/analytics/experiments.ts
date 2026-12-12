@@ -6,3 +6,10 @@ export const HERO_IMAGE_FLAG = 'hero-image';
 
 /** control (A): destaque com a foto do lançamento, como sempre foi. test (B): destaque sem a foto. */
 export type HeroImageVariant = 'control' | 'test';
+
+/**
+ * Conversão do teste: clique em "Ver detalhes" no destaque. É a métrica do experimento no PostHog.
+ * Propriedades: kind ("upcoming" ou "past") e launch_id. A variante não precisa ir junto:
+ * o PostHog liga o evento à variante pelo visitante (distinct_id) que foi exposto à flag.
+ */
+export const HERO_DETAILS_CLICKED_EVENT = 'hero_details_clicked';

@@ -16,6 +16,8 @@ export interface LaunchHeroProps {
   onRetry?: () => void;
   /** Mostra a foto do lançamento ao lado do texto. Padrão: true. É o que muda entre as variantes do teste A/B. */
   showImage?: boolean;
+  /** Chamado no clique em "Ver detalhes", antes de navegar. A página usa para registrar a conversão do teste A/B. */
+  onDetailsClick?: () => void;
   /** Para os testes: fixa o fuso e o "agora". No app, ficam o do navegador e a hora atual. */
   timeZone?: string;
   now?: Date;
@@ -50,6 +52,7 @@ export function LaunchHero({
   error,
   onRetry,
   showImage = true,
+  onDetailsClick,
   timeZone,
   now: fixedNow,
 }: LaunchHeroProps) {
@@ -109,7 +112,7 @@ export function LaunchHero({
           <InfoItem label="Órbita">{launch.mission?.orbit ?? 'A definir'}</InfoItem>
         </dl>
 
-        <ButtonLink to={`/launches/${launch.id}`} className="self-start">
+        <ButtonLink to={`/launches/${launch.id}`} onClick={onDetailsClick} className="self-start">
           Ver detalhes
         </ButtonLink>
       </div>

@@ -77,6 +77,40 @@ describe('LaunchHero', () => {
     expect(screen.getByRole('link', { name: 'Ver detalhes' })).toHaveAttribute('href', `/launches/${th4.id}`);
   });
 
+  describe('teste A/B da foto (showImage)', () => {
+    it('por padrão mostra a foto do lançamento (variante control)', () => {
+      const { container } = renderHero();
+
+      expect(container.querySelector('img')).toHaveAttribute('src', th4.image!.url);
+    });
+
+    it('com showImage={false} não mostra a foto e mantém o resto (variante test)', () => {
+      const { container } = renderHero({ showImage: false });
+
+      expect(container.querySelector('img')).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'Falcon 9 Block 5 | USSF-xxx ("TH-4")' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Ver detalhes' })).toBeInTheDocument();
+    });
+
+    it('o esqueleto também fica sem o bloco da foto', () => {
+      // Com foto, o esqueleto tem 2 blocos (foto + texto). Sem foto, só o do texto.
+      const { unmount } = renderHero({ launch: undefined, isPending: true });
+      expect(screen.getByLabelText('Carregando o próximo lançamento').childElementCount).toBe(2);
+      unmount();
+
+      renderHero({ launch: undefined, isPending: true, showImage: false });
+      expect(screen.getByLabelText('Carregando o próximo lançamento').childElementCount).toBe(1);
+    });
+
+    it('avisa o clique em "Ver detalhes" (conversão do teste)', async () => {
+      const onDetailsClick = vi.fn();
+      renderHero({ onDetailsClick });
+
+      await userEvent.click(screen.getByRole('link', { name: 'Ver detalhes' }));
+      expect(onDetailsClick).toHaveBeenCalledOnce();
+    });
+  });
+
   it('mostra "Ao vivo" quando a transmissão está no ar', () => {
     renderHero({ launch: { ...th4, webcastLive: true } });
 

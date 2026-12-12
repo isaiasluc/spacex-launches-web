@@ -81,17 +81,12 @@ describe('selectLaunches', () => {
     expect(view.launches.map((l) => l.id)).toEqual(['a', 'b', 'c']);
   });
 
-  it('avisa stale se qualquer página veio vencida e usa o cachedAt mais antigo', () => {
+  it('usa o total da última página carregada', () => {
     const view = selectLaunches({
-      pages: [
-        page(1, ['a'], { cachedAt: '2026-12-12T01:00:00Z' }),
-        page(2, ['b'], { stale: true, cachedAt: '2026-12-11T20:00:00Z', total: 5 }),
-      ],
+      pages: [page(1, ['a']), page(2, ['b'], { total: 5 })],
       pageParams: [1, 2],
     });
 
-    expect(view.stale).toBe(true);
-    expect(view.cachedAt).toBe('2026-12-11T20:00:00Z');
     expect(view.total).toBe(5);
   });
 });

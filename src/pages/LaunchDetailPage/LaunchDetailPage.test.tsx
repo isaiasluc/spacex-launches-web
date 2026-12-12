@@ -88,15 +88,8 @@ describe('LaunchDetailPage', () => {
     expect(attempts).toBe(3);
   });
 
-  it('avisa quando a API devolveu dados antigos (stale)', async () => {
+  it('não mostra aviso de dados desatualizados, mesmo quando a API responde com cache vencido (stale)', async () => {
     vi.spyOn(api, 'getLaunch').mockResolvedValue({ ...launchDetailResponse, meta: { ...launchDetailResponse.meta, stale: true } });
-    renderPage();
-
-    expect(await screen.findByRole('status')).toHaveTextContent('Estamos atualizando as informações.');
-  });
-
-  it('sem aviso com dados atualizados', async () => {
-    vi.spyOn(api, 'getLaunch').mockResolvedValue(launchDetailResponse);
     renderPage();
 
     await screen.findByRole('heading', { level: 1 });

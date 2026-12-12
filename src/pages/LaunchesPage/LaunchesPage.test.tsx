@@ -1,13 +1,26 @@
+import { useFeatureFlagVariantKey, usePostHog } from '@posthog/react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HERO_DETAILS_CLICKED_EVENT, HERO_IMAGE_FLAG } from '../../analytics/experiments';
 import { api } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import type { LaunchList, LaunchListKind } from '../../api/types';
 import { pastList, upcomingList } from '../../test/fixtures';
 import { createQueryWrapper } from '../../test/render';
 import { LaunchesPage } from './LaunchesPage';
+
+// PostHog falso: a variante e o capture são controlados por cada teste. Sem configurar, fica no control.
+vi.mock('@posthog/react', () => ({ useFeatureFlagVariantKey: vi.fn(), usePostHog: vi.fn() }));
+const flagMock = vi.mocked(useFeatureFlagVariantKey);
+const capture = vi.fn();
+
+beforeEach(() => {
+  flagMock.mockReset();
+  capture.mockReset();
+  vi.mocked(usePostHog).mockReturnValue({ capture } as unknown as ReturnType<typeof usePostHog>);
+});
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -190,20 +203,59 @@ describe('LaunchesPage', () => {
       expect(callsFor(spy, kind)).toBe(3);
     });
 
-    it('avisa quando a API devolveu dados antigos (stale), e só nesse caso', async () => {
+    it('não mostra aviso de dados desatualizados, mesmo quando a API responde com cache vencido (stale)', async () => {
       const data = kind === 'upcoming' ? upcomingList : pastList;
       mockApi({ [kind]: { ...data, meta: { ...data.meta, stale: true } } });
-      renderPage(kind);
-
-      expect(await screen.findByRole('status')).toHaveTextContent('Estamos atualizando as informações.');
-    });
-
-    it('sem aviso com dados atualizados', async () => {
-      mockApi();
       renderPage(kind);
 
       await screen.findByRole('heading', { level: 1 });
       expect(screen.queryByRole('status')).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('LaunchesPage: teste A/B da foto no destaque', () => {
+  const heroImage = () => screen.getByRole('region', { name: upcomingList.data[0]!.name }).querySelector('img');
+
+  it('variante control: destaque com a foto', async () => {
+    mockApi();
+    flagMock.mockReturnValue('control');
+    renderPage('upcoming');
+
+    await screen.findByRole('heading', { level: 1 });
+    expect(flagMock).toHaveBeenCalledWith(HERO_IMAGE_FLAG);
+    expect(heroImage()).toBeInTheDocument();
+  });
+
+  it('variante test: destaque sem a foto, e a grade continua com as fotos dela', async () => {
+    mockApi();
+    flagMock.mockReturnValue('test');
+    renderPage('upcoming');
+
+    await screen.findByRole('heading', { level: 1 });
+    expect(heroImage()).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Próximos lançamentos' })).toBeInTheDocument();
+  });
+
+  it('sem resposta do PostHog (flags carregando ou sem chave), mostra o control', async () => {
+    mockApi();
+    flagMock.mockReturnValue(undefined);
+    renderPage('upcoming');
+
+    await screen.findByRole('heading', { level: 1 });
+    expect(heroImage()).toBeInTheDocument();
+  });
+
+  it.each(['upcoming', 'past'] as const)('em %s, o clique em "Ver detalhes" registra a conversão', async (kind) => {
+    mockApi();
+    flagMock.mockReturnValue('test');
+    renderPage(kind);
+    const first = (kind === 'upcoming' ? upcomingList : pastList).data[0]!;
+
+    await screen.findByRole('heading', { level: 1 });
+    await userEvent.click(screen.getByRole('link', { name: 'Ver detalhes' }));
+
+    expect(capture).toHaveBeenCalledOnce();
+    expect(capture).toHaveBeenCalledWith(HERO_DETAILS_CLICKED_EVENT, { kind, launch_id: first.id });
   });
 });

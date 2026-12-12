@@ -8,10 +8,6 @@ export interface LaunchesView {
   launches: Launch[];
   /** Total da lista na API (todas as páginas), do `meta.total` da última página carregada. */
   total: number;
-  /** true se alguma página veio da cache vencida (LL2 fora). */
-  stale: boolean;
-  /** O `cachedAt` mais antigo entre as páginas: o que vale mostrar no aviso de dados desatualizados. */
-  cachedAt: string;
 }
 
 /**
@@ -35,8 +31,6 @@ export function selectLaunches(data: InfiniteData<LaunchList, number>): Launches
   return {
     launches,
     total: last.total,
-    stale: metas.some((meta) => meta.stale),
-    cachedAt: metas.reduce((oldest, meta) => (meta.cachedAt < oldest ? meta.cachedAt : oldest), last.cachedAt),
   };
 }
 

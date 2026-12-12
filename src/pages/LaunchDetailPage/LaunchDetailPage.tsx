@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { isApiError } from '../../api/errors';
 import { BackLink, ButtonLink } from '../../components/atoms';
-import { EmptyState, ErrorState, StaleNotice } from '../../components/molecules';
+import { EmptyState, ErrorState } from '../../components/molecules';
 import {
   BoostersSection,
   LaunchDetailHeader,
@@ -55,7 +55,7 @@ export function LaunchDetailPage() {
     );
   }
 
-  const { data: launch, meta } = query.data;
+  const { data: launch } = query.data;
 
   return (
     <>
@@ -63,7 +63,6 @@ export function LaunchDetailPage() {
       <title>{`${launch.name} · SpaceX Launches`}</title>
       <LaunchDetailTemplate
         back={back}
-        notice={meta.stale ? <StaleNotice cachedAt={meta.cachedAt} /> : null}
         header={<LaunchDetailHeader launch={launch} />}
         main={
           <>

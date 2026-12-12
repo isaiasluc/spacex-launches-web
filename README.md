@@ -37,6 +37,7 @@ O front sobe em `http://localhost:5173`. Em dev, toda chamada para `/api/*` pass
 | Estilo | Tailwind CSS v4, com os tokens da Opção B em `src/index.css` |
 | Fonte | Manrope (`@fontsource-variable/manrope`, sem depender do Google Fonts) |
 | Testes | Vitest, Testing Library, jsdom |
+| Teste A/B (feature flag e eventos) | PostHog (`posthog-js` + `@posthog/react`) |
 
 ## Variáveis de ambiente
 
@@ -44,3 +45,82 @@ O front sobe em `http://localhost:5173`. Em dev, toda chamada para `/api/*` pass
 |---|---|---|
 | `VITE_API_URL` | `/api` | URL base da API no navegador. Em produção, a URL pública da API. |
 | `API_PROXY_TARGET` | `http://localhost:3333` | Só em dev: para onde o proxy manda `/api`. |
+| `VITE_POSTHOG_KEY` | vazio | Chave do projeto no PostHog (`phc_...`). Vazia: o PostHog não é iniciado e todos veem o control. |
+| `VITE_POSTHOG_HOST` | `https://us.i.posthog.com` | Região do projeto no PostHog (`https://eu.i.posthog.com` para a Europa). |
+
+## Teste A/B (PostHog)
+
+### O que está sendo testado
+
+No destaque das páginas Próximos e Passados (o `LaunchHero`, primeiro card da página):
+
+| Variante | O que o visitante vê |
+|---|---|
+| `control` (A) | O destaque como sempre foi: foto do lançamento ao lado das informações. |
+| `test` (B) | O mesmo destaque sem a foto: só status, nome, data, contagem, local, órbita e "Ver detalhes". |
+
+**Hipótese:** sem a foto, o destaque fica mais compacto e o botão "Ver detalhes" aparece mais alto na tela
+(no celular, a foto vem antes do texto e empurra o botão para baixo). Isso deve aumentar os cliques em "Ver detalhes".
+
+**Métrica (conversão):** o evento `hero_details_clicked`, disparado no clique em "Ver detalhes" do destaque.
+No PostHog, a métrica é um funil "foi exposto ao experimento → `hero_details_clicked`", com o objetivo de aumentar.
+
+### Por que esse teste
+
+O desafio sugeria trocar uma cor ou mostrar/esconder uma imagem. Escolhi a imagem do destaque porque ela é a
+decisão de produto com mais consequência na página:
+
+- ocupa metade do card e é o elemento mais pesado para carregar;
+- muda a posição do botão principal, principalmente no celular;
+- dá uma pergunta clara para o teste responder, com uma métrica que já existe no fluxo (abrir o detalhe).
+
+Se a variante sem foto ganhar, a página fica mais leve e o botão mais visível. Se perder, fica medido que a foto
+ajuda o visitante a se interessar pelo lançamento, e ela continua.
+
+### Como foi implementado
+
+| Arquivo | Papel |
+|---|---|
+| `src/analytics/posthog.ts` | Inicia o PostHog uma vez, fora do React. Sem `VITE_POSTHOG_KEY`, não faz nada. |
+| `src/main.tsx` | Envolve o app no `PostHogProvider`, que dá aos componentes acesso a flags e eventos. |
+| `src/analytics/experiments.ts` | Chave da flag (`hero-image`), variantes e nome do evento de conversão, num lugar só. |
+| `src/hooks/useHeroImageVariant.ts` | Lê a variante com `useFeatureFlagVariantKey`. Qualquer valor diferente de `test` vira `control`. |
+| `src/pages/LaunchesPage/LaunchesPage.tsx` | Passa `showImage` para o destaque e registra `hero_details_clicked` no clique. |
+| `src/components/organisms/LaunchHero/LaunchHero.tsx` | Recebe `showImage` e `onDetailsClick`. Não sabe que existe PostHog. |
+
+Decisões:
+
+- **O experimento fica na página, não no componente.** O `LaunchHero` só recebe `showImage` e `onDetailsClick`.
+  Assim ele continua fácil de testar e, quando o teste acabar, basta remover o hook e fixar a versão vencedora.
+- **Na dúvida, mostra o control.** Enquanto as flags carregam, sem chave do PostHog ou com uma resposta inesperada,
+  o visitante vê a versão original. Ninguém vê uma versão que não existia, e o app funciona sem conta no PostHog.
+- **A variante não vai no evento.** O PostHog sorteia a variante por visitante (mantém a mesma nas próximas visitas)
+  e registra a exposição quando o hook lê a flag (`$feature_flag_called`). O clique é ligado à variante pelo visitante.
+- **`kind` vai no evento** (`upcoming` ou `past`), para separar o resultado por página se precisar.
+
+### Configuração no PostHog
+
+1. Criar um projeto e copiar a Project API key para `VITE_POSTHOG_KEY` no `.env` (e a região em `VITE_POSTHOG_HOST`).
+2. Em Experiments, criar o experimento com a feature flag `hero-image` e as variantes `control` e `test` (50/50).
+3. Adicionar a métrica principal: Funnel com o evento `hero_details_clicked`, objetivo Increase.
+4. Lançar o experimento.
+5. Em **Edit exposure criteria**, trocar de Default para **Custom** com o evento `$feature_flag_called`
+   (Multiple variant handling: Exclude). O padrão conta só `$experiment_exposure`, que o `posthog-js` envia apenas
+   quando a flag responde como sorteio de experimento. Nesta flag ele envia `$feature_flag_called`, e com o
+   padrão as exposições ficavam em 0.
+6. Os resultados aparecem na página do experimento conforme os visitantes chegam (botão de refresh para recalcular).
+
+Para ver uma variante específica no seu navegador, com `npm run dev` aberto, rode no console:
+
+```js
+(await import('/src/analytics/posthog.ts')).posthog.featureFlags.overrideFeatureFlags({ flags: { 'hero-image': 'test' } })
+```
+
+Para voltar ao sorteio normal, use `overrideFeatureFlags(false)`.
+
+### Testes
+
+- `useHeroImageVariant.test.ts`: `test` vira `test`; `control`, flag carregando, desligada ou valor inesperado viram `control`.
+- `LaunchHero.test.tsx`: com e sem foto (inclusive no esqueleto de carregamento) e o aviso de clique em "Ver detalhes".
+- `LaunchesPage.test.tsx`: com o PostHog simulado, cada variante mostra ou esconde a foto e o clique registra
+  `hero_details_clicked` com `kind` e `launch_id`, nas duas páginas.

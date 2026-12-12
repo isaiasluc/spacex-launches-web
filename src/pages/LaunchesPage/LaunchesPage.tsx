@@ -1,5 +1,6 @@
+import { usePostHog } from '@posthog/react';
+import { HERO_DETAILS_CLICKED_EVENT } from '../../analytics/experiments';
 import type { LaunchListKind } from '../../api/types';
-import { StaleNotice } from '../../components/molecules';
 import { LaunchGridSection, LaunchHero } from '../../components/organisms';
 import { LaunchesTemplate } from '../../components/templates';
 import { useHeroImageVariant, useLaunches } from '../../hooks';
@@ -25,6 +26,7 @@ export function LaunchesPage({ kind }: LaunchesPageProps) {
   const text = LIST_TEXT[kind];
   // Teste A/B (PostHog): control mostra a foto no destaque, test não mostra.
   const heroVariant = useHeroImageVariant();
+  const posthog = usePostHog();
 
   const [first, ...others] = query.data?.launches ?? [];
   // Durante o "Tentar de novo" o status continua "error"; tratar como carregando mostra o esqueleto e dá retorno ao clique.
@@ -36,7 +38,6 @@ export function LaunchesPage({ kind }: LaunchesPageProps) {
 
   return (
     <LaunchesTemplate
-      notice={query.data?.stale ? <StaleNotice cachedAt={query.data.cachedAt} /> : null}
       hero={
         <LaunchHero
           kind={kind}
@@ -45,6 +46,8 @@ export function LaunchesPage({ kind }: LaunchesPageProps) {
           error={loading ? undefined : firstPageError}
           onRetry={() => void query.refetch()}
           showImage={heroVariant === 'control'}
+          // Conversão do teste A/B. Sem PostHog iniciado (sem chave, nos testes), o capture não envia nada.
+          onDetailsClick={() => posthog.capture(HERO_DETAILS_CLICKED_EVENT, { kind, launch_id: first?.id })}
         />
       }
       list={
