@@ -1,5 +1,6 @@
 import type { LaunchDetail } from '../../../api/types';
 import { Badge, ExternalLink, LaunchImage, StatusBadge } from '../../atoms';
+import { getMissionTypeLabel } from '../../../utils/mission';
 
 export interface LaunchDetailHeaderProps {
   launch: LaunchDetail;
@@ -23,7 +24,7 @@ export function LaunchDetailHeader({ launch }: LaunchDetailHeaderProps) {
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={launch.status} />
-          {launch.mission?.type && <Badge>{launch.mission.type}</Badge>}
+          {launch.mission?.type && <Badge>{getMissionTypeLabel(launch.mission.type)}</Badge>}
           {launch.webcastLive && <Badge tone="danger">Ao vivo</Badge>}
         </div>
 
