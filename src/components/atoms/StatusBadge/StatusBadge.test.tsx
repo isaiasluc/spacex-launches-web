@@ -10,10 +10,10 @@ describe('StatusBadge', () => {
     expect(badge).toHaveClass('bg-success-bg', 'text-success-fg');
   });
 
-  it('usa tom de alerta para "A confirmar"', () => {
+  it('usa tom de alerta para "Data a confirmar"', () => {
     render(<StatusBadge status={{ name: 'To Be Confirmed', abbrev: 'TBC' }} />);
 
-    expect(screen.getByText('A confirmar').closest('span')).toHaveClass('bg-warning-bg');
+    expect(screen.getByText('Data a confirmar').closest('span')).toHaveClass('bg-warning-bg');
   });
 
   it('é lido como "Status: ..." por leitores de tela', () => {

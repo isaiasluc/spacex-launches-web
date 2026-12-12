@@ -9,8 +9,8 @@ export interface DateFormatOptions {
   /** "Agora", para decidir se mostra o ano. Padrão: new Date(). */
   now?: Date;
   /**
-   * Precisão da data na LL2 (`datePrecision` do detalhe): "Month", "Day", "Hour", "Minute"...
-   * Com precisão de mês ou dia, não faz sentido mostrar hora.
+   * Precisão da data na LL2 (`datePrecision`): "Minute", "Hour", "Day", "Month", "Quarter 4", "Year"...
+   * Sem horário definido (dia ou menos preciso), não faz sentido mostrar hora.
    */
   precision?: string | null;
 }
@@ -39,13 +39,42 @@ function parse(iso: string | null | undefined): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-const MONTH_PRECISIONS = new Set(['Month', 'Quarter', 'Year', 'Fiscal Year', 'Half']);
+/** Precisões em que a LL2 sabe o horário. Sem precisão informada, a data é tratada como exata. */
+const TIME_PRECISIONS = new Set(['Second', 'Minute', 'Hour']);
+
+/**
+ * A data tem horário definido? Só aí fazem sentido a hora e a contagem regressiva ("Faltam 2d 6h").
+ * Com precisão de dia, mês, trimestre ou ano, a LL2 manda uma data "de referência" (ex.: o último dia do mês).
+ */
+export function hasExactTime(precision: string | null | undefined): boolean {
+  return !precision || TIME_PRECISIONS.has(precision);
+}
+
+/**
+ * Datas sem horário vêm à meia-noite UTC (ex.: "2027-01-06T00:00:00Z" com precisão de dia).
+ * No fuso do Brasil isso cairia no dia (ou mês) anterior, então elas são lidas em UTC.
+ */
+function partsFor(date: Date, precision: string | null | undefined, timeZone?: string): Parts {
+  return getParts(date, hasExactTime(precision) ? timeZone : 'UTC');
+}
+
+/** Período para precisões maiores que o dia: "dez 2026", "4º tri 2026", "1º sem 2027", "2027". Senão, null. */
+function formatPeriod(p: Parts, precision: string | null | undefined): string | null {
+  if (!precision) return null;
+  const quarter = /^Quarter (\d)$/.exec(precision);
+  if (quarter) return `${quarter[1]}º tri ${p.year}`;
+  const half = /^Half (\d)$/.exec(precision);
+  if (half) return `${half[1]}º sem ${p.year}`;
+  if (precision === 'Year' || precision === 'Fiscal Year' || precision === 'Decade') return p.year;
+  if (precision === 'Month' || precision === 'Quarter' || precision === 'Half') return `${p.month} ${p.year}`;
+  return null;
+}
 
 /**
  * Data curta para cartões e listas.
  * - "15 dez · 23:05" (ano atual)
  * - "10 jan 2027 · 09:00" (outro ano)
- * - "15 dez" com precisão de dia; "dez 2026" com precisão de mês ou menor
+ * - "15 dez" com precisão de dia; "dez 2026", "4º tri 2026" ou "2027" com precisão de mês, trimestre ou ano
  * - "Data a definir" sem data
  */
 export function formatLaunchDate(iso: string | null | undefined, options: DateFormatOptions = {}): string {
@@ -53,14 +82,15 @@ export function formatLaunchDate(iso: string | null | undefined, options: DateFo
   if (!date) return 'Data a definir';
 
   const { timeZone, now = new Date(), precision } = options;
-  const p = getParts(date, timeZone);
+  const p = partsFor(date, precision, timeZone);
 
-  if (precision && MONTH_PRECISIONS.has(precision)) return `${p.month} ${p.year}`;
+  const period = formatPeriod(p, precision);
+  if (period) return period;
 
   const sameYear = p.year === getParts(now, timeZone).year;
   const day = sameYear ? `${p.day} ${p.month}` : `${p.day} ${p.month} ${p.year}`;
 
-  if (precision === 'Day') return day;
+  if (!hasExactTime(precision)) return day;
   return `${day} · ${p.hour}:${p.minute}`;
 }
 
@@ -69,9 +99,10 @@ export function formatFullDate(iso: string | null | undefined, options: DateForm
   const date = parse(iso);
   if (!date) return 'Data a definir';
 
-  const p = getParts(date, options.timeZone);
-  if (options.precision && MONTH_PRECISIONS.has(options.precision)) return `${p.month} ${p.year}`;
-  if (options.precision === 'Day') return `${p.day} ${p.month} ${p.year}`;
+  const p = partsFor(date, options.precision, options.timeZone);
+  const period = formatPeriod(p, options.precision);
+  if (period) return period;
+  if (!hasExactTime(options.precision)) return `${p.day} ${p.month} ${p.year}`;
   return `${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute}`;
 }
 
@@ -129,7 +160,9 @@ const PRECISION_LABELS: Record<string, string> = {
 /** Precisão da LL2 em português: "Minute" → "minuto". Desconhecida: o valor original. */
 export function formatPrecision(precision: string | null | undefined): string | null {
   if (!precision) return null;
-  return PRECISION_LABELS[precision] ?? precision;
+  // "Quarter 4" e "Half 1" trazem o número junto; o rótulo é o mesmo de "Quarter" e "Half".
+  const base = precision.replace(/ \d$/, '');
+  return PRECISION_LABELS[base] ?? precision;
 }
 
 /**

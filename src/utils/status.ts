@@ -11,8 +11,8 @@ export interface StatusInfo {
 /** Status da LL2 (pelo abbrev) → texto em português e tom. */
 const STATUS_BY_ABBREV: Record<string, StatusInfo> = {
   Go: { label: 'Confirmado', tone: 'success' },
-  TBC: { label: 'A confirmar', tone: 'warning' },
-  TBD: { label: 'Indefinido', tone: 'neutral' },
+  TBC: { label: 'Data a confirmar', tone: 'warning' },
+  TBD: { label: 'Data a definir', tone: 'neutral' },
   Hold: { label: 'Em espera', tone: 'warning' },
   'In Flight': { label: 'Em voo', tone: 'success' },
   Success: { label: 'Sucesso', tone: 'success' },

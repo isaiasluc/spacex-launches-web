@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { formatFullDate, formatLaunchDate, formatPrecision, formatTimeSince, formatTimeUntil, formatWindow } from './date';
+import {
+  formatFullDate,
+  formatLaunchDate,
+  formatPrecision,
+  formatTimeSince,
+  formatTimeUntil,
+  formatWindow,
+  hasExactTime,
+} from './date';
 
 const SP = 'America/Sao_Paulo';
 const now = new Date('2026-12-10T17:46:00Z'); // 10 dez 2026, 14:46 em Brasília
@@ -18,8 +26,19 @@ describe('formatLaunchDate', () => {
     expect(formatLaunchDate('2026-12-15T12:00:00Z', { timeZone: SP, now, precision: 'Day' })).toBe('15 dez');
   });
 
-  it.each(['Month', 'Quarter', 'Year'])('só mês e ano com precisão %s', (precision) => {
-    expect(formatLaunchDate('2026-12-15T12:00:00Z', { timeZone: SP, now, precision })).toBe('dez 2026');
+  it.each([
+    ['Month', 'dez 2026'],
+    ['Quarter 4', '4º tri 2026'],
+    ['Half 2', '2º sem 2026'],
+    ['Year', '2026'],
+  ])('com precisão %s mostra só o período: %s', (precision, expected) => {
+    expect(formatLaunchDate('2026-12-31T00:00:00Z', { timeZone: SP, now, precision })).toBe(expected);
+  });
+
+  it('datas sem horário (meia-noite UTC) não caem no dia ou mês anterior no fuso do Brasil', () => {
+    // Em Brasília, 2027-01-06T00:00Z seria 05 jan às 21:00; 2027-01-01T00:00Z seria dez 2026.
+    expect(formatLaunchDate('2027-01-06T00:00:00Z', { timeZone: SP, now, precision: 'Day' })).toBe('06 jan 2027');
+    expect(formatLaunchDate('2027-01-01T00:00:00Z', { timeZone: SP, now, precision: 'Month' })).toBe('jan 2027');
   });
 
   it.each([null, undefined, '', 'não é data'])('"Data a definir" para %s', (value) => {
@@ -35,6 +54,22 @@ describe('formatFullDate', () => {
   it('respeita a precisão', () => {
     expect(formatFullDate('2026-12-15T12:00:00Z', { timeZone: SP, precision: 'Day' })).toBe('15 dez 2026');
     expect(formatFullDate('2026-12-15T12:00:00Z', { timeZone: SP, precision: 'Month' })).toBe('dez 2026');
+    expect(formatFullDate('2026-12-31T00:00:00Z', { timeZone: SP, precision: 'Quarter 4' })).toBe('4º tri 2026');
+    expect(formatFullDate('2027-01-06T00:00:00Z', { timeZone: SP, precision: 'Day' })).toBe('06 jan 2027');
+  });
+});
+
+describe('hasExactTime', () => {
+  it.each([
+    ['Minute', true],
+    ['Hour', true],
+    [null, true],
+    ['Day', false],
+    ['Month', false],
+    ['Quarter 4', false],
+    ['Year', false],
+  ])('%s → %s', (precision, expected) => {
+    expect(hasExactTime(precision)).toBe(expected);
   });
 });
 
@@ -73,6 +108,8 @@ describe('formatPrecision', () => {
     ['Minute', 'minuto'],
     ['Day', 'dia'],
     ['Month', 'mês'],
+    ['Quarter 4', 'trimestre'],
+    ['Half 1', 'semestre'],
     ['Algo Novo', 'Algo Novo'],
   ])('%s → %s', (precision, expected) => {
     expect(formatPrecision(precision)).toBe(expected);

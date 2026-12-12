@@ -4,8 +4,8 @@ import { getLandingInfo, getStatusInfo } from './status';
 describe('getStatusInfo', () => {
   it.each([
     ['Go', 'Confirmado', 'success'],
-    ['TBC', 'A confirmar', 'warning'],
-    ['TBD', 'Indefinido', 'neutral'],
+    ['TBC', 'Data a confirmar', 'warning'],
+    ['TBD', 'Data a definir', 'neutral'],
     ['Hold', 'Em espera', 'warning'],
     ['In Flight', 'Em voo', 'success'],
     ['Success', 'Sucesso', 'success'],

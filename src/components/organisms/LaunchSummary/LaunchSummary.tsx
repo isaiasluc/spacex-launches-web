@@ -1,6 +1,6 @@
 import type { LaunchDetail } from '../../../api/types';
 import { useNow } from '../../../hooks/useNow';
-import { formatFullDate, formatPrecision, formatTimeSince, formatTimeUntil, formatWindow } from '../../../utils/date';
+import { formatFullDate, formatPrecision, formatTimeSince, formatTimeUntil, formatWindow, hasExactTime } from '../../../utils/date';
 import { InfoItem, SectionCard } from '../../molecules';
 
 export interface LaunchSummaryProps {
@@ -19,9 +19,11 @@ export function LaunchSummary({ launch, timeZone, now: fixedNow }: LaunchSummary
   const now = fixedNow ?? liveNow;
 
   const precision = formatPrecision(launch.datePrecision);
-  const launchWindow = formatWindow(launch.window.start, launch.window.end, { timeZone });
-  const until = formatTimeUntil(launch.date, now);
-  const since = until ? null : formatTimeSince(launch.date, now);
+  const exact = hasExactTime(launch.datePrecision);
+  // Sem horário definido, a janela e a contagem viriam de uma data de referência (ex.: meia-noite do último dia do mês).
+  const launchWindow = exact ? formatWindow(launch.window.start, launch.window.end, { timeZone }) : null;
+  const until = exact ? formatTimeUntil(launch.date, now) : null;
+  const since = !exact || until ? null : formatTimeSince(launch.date, now);
   const pad = launch.launchpad;
 
   return (

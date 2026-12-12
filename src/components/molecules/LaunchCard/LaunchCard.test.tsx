@@ -21,7 +21,7 @@ describe('LaunchCard', () => {
     expect(screen.getByRole('heading', { name: 'USSF-xxx ("TH-4")' })).toBeInTheDocument();
     expect(screen.getByText('Falcon 9 Block 5 · Vandenberg SFB')).toBeInTheDocument();
     expect(screen.getByText(/12 dez(?: 2026)? · 21:20/)).toHaveAttribute('datetime', '2026-12-13T00:20:00Z');
-    expect(screen.getByText('A confirmar')).toBeInTheDocument();
+    expect(screen.getByText('Data a confirmar')).toBeInTheDocument();
   });
 
   it('o cartão inteiro leva ao detalhe', () => {
@@ -35,7 +35,9 @@ describe('LaunchCard', () => {
 
     expect(screen.getByRole('heading', { name: 'Griffin Mission One' })).toBeInTheDocument();
     expect(screen.getByText('Falcon Heavy · Kennedy Space Center')).toBeInTheDocument();
-    expect(screen.getByText('Indefinido')).toBeInTheDocument();
+    expect(screen.getByText('Data a definir')).toBeInTheDocument();
+    // Precisão de dia: sem hora e sem cair em 05 jan pelo fuso.
+    expect(screen.getByText('06 jan 2027')).toHaveAttribute('datetime', '2027-01-06T00:00:00Z');
   });
 
   it('destaca a data em azul nos próximos e em cinza nos passados', () => {

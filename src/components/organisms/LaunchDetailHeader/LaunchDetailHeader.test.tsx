@@ -8,7 +8,7 @@ describe('LaunchDetailHeader', () => {
     render(<LaunchDetailHeader launch={launchDetail} />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Falcon 9 Block 5 | USSF-xxx ("TH-4")' })).toBeInTheDocument();
-    expect(screen.getByText('A confirmar')).toBeInTheDocument();
+    expect(screen.getByText('Data a confirmar')).toBeInTheDocument();
     expect(screen.getByText('Government/Top Secret')).toBeInTheDocument();
     expect(screen.getByText(/A classified mission for the United States Space Force/)).toBeInTheDocument();
   });

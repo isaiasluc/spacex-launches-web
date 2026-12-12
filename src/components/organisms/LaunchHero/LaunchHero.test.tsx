@@ -25,7 +25,7 @@ describe('LaunchHero', () => {
 
       expect(screen.getByText('Próximo lançamento')).toBeInTheDocument();
       expect(screen.getByRole('heading', { level: 1, name: 'Falcon 9 Block 5 | USSF-xxx ("TH-4")' })).toBeInTheDocument();
-      expect(screen.getByText('A confirmar')).toBeInTheDocument();
+      expect(screen.getByText('Data a confirmar')).toBeInTheDocument();
       expect(screen.getByText('12 dez · 21:20')).toBeInTheDocument();
       expect(screen.getByText('Faltam')).toBeInTheDocument();
       expect(screen.getByText('2d 6h 34min')).toBeInTheDocument();
@@ -81,6 +81,15 @@ describe('LaunchHero', () => {
     renderHero({ launch: { ...th4, webcastLive: true } });
 
     expect(screen.getByText('Ao vivo')).toBeInTheDocument();
+  });
+
+  it('sem horário definido, mostra o período e a precisão no lugar da contagem', () => {
+    renderHero({ launch: { ...th4, date: '2026-12-31T00:00:00Z', datePrecision: 'Month' } });
+
+    expect(screen.getByText('dez 2026')).toBeInTheDocument();
+    expect(screen.getByText('Precisão')).toBeInTheDocument();
+    expect(screen.getByText('mês')).toBeInTheDocument();
+    expect(screen.queryByText('Faltam')).not.toBeInTheDocument();
   });
 
   it('usa "A definir" quando a LL2 não informa a órbita', () => {

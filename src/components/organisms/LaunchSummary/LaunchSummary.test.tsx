@@ -29,6 +29,15 @@ describe('LaunchSummary', () => {
     expect(screen.queryByText('Faltam')).not.toBeInTheDocument();
   });
 
+  it('sem horário definido, não mostra janela nem contagem', () => {
+    renderSummary({ ...launchDetail, date: '2026-12-31T00:00:00Z', datePrecision: 'Month' });
+
+    expect(valueOf('Data prevista')).toHaveTextContent('dez 2026Precisão: mês');
+    expect(screen.queryByText('Janela')).not.toBeInTheDocument();
+    expect(screen.queryByText('Faltam')).not.toBeInTheDocument();
+    expect(screen.queryByText('Há')).not.toBeInTheDocument();
+  });
+
   it('mostra a órbita e a plataforma com o local', () => {
     renderSummary();
 

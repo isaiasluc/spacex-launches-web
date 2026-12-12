@@ -29,7 +29,7 @@ export function LaunchCard({ launch, variant = 'upcoming', timeZone }: LaunchCar
         dateTime={launch.date ?? undefined}
         className={`text-[13px] font-semibold ${variant === 'upcoming' ? 'text-primary' : 'text-ink-muted'}`}
       >
-        {formatLaunchDate(launch.date, { timeZone })}
+        {formatLaunchDate(launch.date, { timeZone, precision: launch.datePrecision })}
       </time>
       <h3 className="m-0 text-lg leading-snug font-bold group-hover:text-primary">{title}</h3>
       {details && <p className="m-0 text-sm text-ink-soft">{details}</p>}

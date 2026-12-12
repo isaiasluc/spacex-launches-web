@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import type { Launch, LaunchListKind } from '../../../api/types';
 import { useNow } from '../../../hooks/useNow';
-import { formatLaunchDate, formatTimeSince, formatTimeUntil } from '../../../utils/date';
+import { formatLaunchDate, formatPrecision, formatTimeSince, formatTimeUntil, hasExactTime } from '../../../utils/date';
 import { getShortLocation } from '../../../utils/launch';
 import { Badge, ButtonLink, LaunchImage, Skeleton, StatusBadge } from '../../atoms';
 import { ErrorState, InfoItem } from '../../molecules';
@@ -57,6 +57,8 @@ export function LaunchHero({ kind, launch, isPending, error, onRetry, timeZone, 
     );
   }
 
+  // Contagem regressiva só com horário definido. Sem ele (ex.: "dez 2026"), mostra a precisão da data.
+  const exact = hasExactTime(launch.datePrecision);
   const elapsed = kind === 'upcoming' ? formatTimeUntil(launch.date, now) : formatTimeSince(launch.date, now);
 
   return (
@@ -83,9 +85,13 @@ export function LaunchHero({ kind, launch, isPending, error, onRetry, timeZone, 
 
         <dl className="m-0 grid grid-cols-2 gap-4">
           <InfoItem label="Data">
-            <time dateTime={launch.date ?? undefined}>{formatLaunchDate(launch.date, { timeZone, now })}</time>
+            <time dateTime={launch.date ?? undefined}>{formatLaunchDate(launch.date, { timeZone, now, precision: launch.datePrecision })}</time>
           </InfoItem>
-          <InfoItem label={text.timeLabel}>{elapsed ?? 'A definir'}</InfoItem>
+          {exact ? (
+            <InfoItem label={text.timeLabel}>{elapsed ?? 'A definir'}</InfoItem>
+          ) : (
+            <InfoItem label="Precisão">{formatPrecision(launch.datePrecision)}</InfoItem>
+          )}
           <InfoItem label="Local">{getShortLocation(launch) ?? 'A definir'}</InfoItem>
           <InfoItem label="Órbita">{launch.mission?.orbit ?? 'A definir'}</InfoItem>
         </dl>
