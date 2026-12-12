@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useContentsquarePageviews } from '../../../hooks/useContentsquarePageviews';
 import { useScrollToTop } from '../../../hooks/useScrollToTop';
 import { SiteFooter, SiteHeader } from '../../organisms';
 
@@ -12,6 +13,7 @@ export interface PageLayoutProps {
  */
 export function PageLayout({ children }: PageLayoutProps) {
   useScrollToTop();
+  useContentsquarePageviews();
 
   return (
     <div className="flex min-h-screen flex-col">
