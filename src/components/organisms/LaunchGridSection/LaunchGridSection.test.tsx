@@ -31,10 +31,10 @@ describe('LaunchGridSection', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
   });
 
-  it('"Ver todos (5)" abre o resto e "Mostrar menos" fecha', async () => {
+  it('"Ver mais (5)" abre o resto e "Mostrar menos" fecha', async () => {
     renderSection();
 
-    const toggle = screen.getByRole('button', { name: 'Ver todos (5)' });
+    const toggle = screen.getByRole('button', { name: 'Ver mais (5)' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
 
     await userEvent.click(toggle);
@@ -45,7 +45,7 @@ describe('LaunchGridSection', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
   });
 
-  it('não mostra "Ver todos" quando cabe tudo', () => {
+  it('não mostra "Ver mais (N)" quando cabe tudo', () => {
     renderSection({ launches: fiveLaunches.slice(0, 2) });
 
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
@@ -56,7 +56,7 @@ describe('LaunchGridSection', () => {
     renderSection({ initialCount: 4 });
 
     expect(screen.getAllByRole('listitem')).toHaveLength(4);
-    expect(screen.getByRole('button', { name: 'Ver todos (5)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ver mais (5)' })).toBeInTheDocument();
   });
 
   it('cada cartão leva ao seu detalhe', () => {
@@ -66,7 +66,7 @@ describe('LaunchGridSection', () => {
     expect(within(first).getByRole('link')).toHaveAttribute('href', '/launches/id-0');
   });
 
-  it('mostra esqueletos enquanto carrega, sem "Ver todos"', () => {
+  it('mostra esqueletos enquanto carrega, sem "Ver mais (N)"', () => {
     renderSection({ launches: undefined, isPending: true });
 
     const loading = screen.getByLabelText('Carregando lançamentos passados');
@@ -83,11 +83,11 @@ describe('LaunchGridSection', () => {
   });
 
   describe('"Ver mais" (próximas páginas)', () => {
-    it('"Ver todos" conta o total da API, e "Ver mais" aparece no fim da grade aberta', async () => {
+    it('"Ver mais (N)" conta o total da API, e o "Ver mais" do fim da grade aberta busca a página seguinte', async () => {
       const onLoadMore = vi.fn();
       renderSection({ total: 30, hasMore: true, onLoadMore });
 
-      await userEvent.click(screen.getByRole('button', { name: 'Ver todos (30)' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Ver mais (30)' }));
 
       expect(screen.getAllByRole('listitem')).toHaveLength(5);
       expect(screen.getByText('Mostrando 5 de 30')).toBeInTheDocument();
@@ -103,7 +103,7 @@ describe('LaunchGridSection', () => {
 
     it('enquanto busca, o botão fica desabilitado', async () => {
       renderSection({ total: 30, hasMore: true, onLoadMore: () => {}, isLoadingMore: true });
-      await userEvent.click(screen.getByRole('button', { name: 'Ver todos (30)' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Ver mais (30)' }));
 
       expect(screen.getByRole('button', { name: 'Carregando…' })).toBeDisabled();
       expect(screen.getByRole('list')).toHaveAttribute('aria-busy', 'true');
@@ -117,7 +117,7 @@ describe('LaunchGridSection', () => {
         onLoadMore,
         loadMoreError: new ApiError('x', 503, 'UPSTREAM_RATE_LIMITED', { retryAfterSeconds: 120 }),
       });
-      await userEvent.click(screen.getByRole('button', { name: 'Ver todos (30)' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Ver mais (30)' }));
 
       expect(screen.getAllByRole('listitem')).toHaveLength(5);
       expect(screen.getByRole('alert')).toHaveTextContent('Tente de novo em 2 minutos.');
@@ -127,7 +127,7 @@ describe('LaunchGridSection', () => {
 
     it('sem mais páginas, não mostra "Ver mais" nem a contagem', async () => {
       renderSection({ total: 5, hasMore: false, onLoadMore: () => {} });
-      await userEvent.click(screen.getByRole('button', { name: 'Ver todos (5)' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Ver mais (5)' }));
 
       expect(screen.queryByRole('button', { name: 'Ver mais' })).not.toBeInTheDocument();
       expect(screen.queryByText(/Mostrando/)).not.toBeInTheDocument();

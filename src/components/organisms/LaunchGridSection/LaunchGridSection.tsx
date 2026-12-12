@@ -8,7 +8,7 @@ export interface LaunchGridSectionProps {
   /** Lançamentos já carregados. */
   launches: Launch[] | undefined;
   variant: 'upcoming' | 'past';
-  /** Quantos cartões aparecem antes de "Ver todos". Padrão: 3 (uma linha no desktop). */
+  /** Quantos cartões aparecem antes de "Ver mais". Padrão: 3 (uma linha no desktop). */
   initialCount?: number;
   /** Total da lista, contando o que ainda não foi carregado. Padrão: o tamanho de `launches`. */
   total?: number;
@@ -31,7 +31,7 @@ const GRID = 'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3';
 
 /**
  * Seção com título e grade de cartões (organismo).
- * Mostra `initialCount` cartões; "Ver todos (N)" abre o que já foi carregado ali mesmo, sem trocar de página,
+ * Mostra `initialCount` cartões; "Ver mais (N)", no título, abre o que já foi carregado ali mesmo, sem trocar de página,
  * e "Ver mais", no fim da grade, busca o próximo bloco enquanto `hasMore`.
  */
 export function LaunchGridSection({
@@ -69,7 +69,7 @@ export function LaunchGridSection({
         </h2>
         {canExpand && (
           <Button variant="link" aria-expanded={expanded} aria-controls={gridId} onClick={() => setExpanded((v) => !v)}>
-            {expanded ? 'Mostrar menos' : `Ver todos (${total})`}
+            {expanded ? 'Mostrar menos' : `Ver mais (${total})`}
           </Button>
         )}
       </div>
