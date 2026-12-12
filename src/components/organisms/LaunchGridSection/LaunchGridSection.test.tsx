@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Launch } from '../../../api/types';
 import { ApiError } from '../../../api/errors';
 import { pastLaunches } from '../../../test/fixtures';
@@ -80,6 +80,58 @@ describe('LaunchGridSection', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível falar com o servidor.');
     expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument();
+  });
+
+  describe('"Ver mais" (próximas páginas)', () => {
+    it('"Ver todos" conta o total da API, e "Ver mais" aparece no fim da grade aberta', async () => {
+      const onLoadMore = vi.fn();
+      renderSection({ total: 30, hasMore: true, onLoadMore });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Ver todos (30)' }));
+
+      expect(screen.getAllByRole('listitem')).toHaveLength(5);
+      expect(screen.getByText('Mostrando 5 de 30')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Ver mais' }));
+      expect(onLoadMore).toHaveBeenCalledTimes(1);
+    });
+
+    it('com a grade fechada, não mostra "Ver mais"', () => {
+      renderSection({ total: 30, hasMore: true, onLoadMore: () => {} });
+
+      expect(screen.queryByRole('button', { name: 'Ver mais' })).not.toBeInTheDocument();
+    });
+
+    it('enquanto busca, o botão fica desabilitado', async () => {
+      renderSection({ total: 30, hasMore: true, onLoadMore: () => {}, isLoadingMore: true });
+      await userEvent.click(screen.getByRole('button', { name: 'Ver todos (30)' }));
+
+      expect(screen.getByRole('button', { name: 'Carregando…' })).toBeDisabled();
+      expect(screen.getByRole('list')).toHaveAttribute('aria-busy', 'true');
+    });
+
+    it('se a busca falha, mantém os cartões e mostra o erro com "Tentar de novo"', async () => {
+      const onLoadMore = vi.fn();
+      renderSection({
+        total: 30,
+        hasMore: true,
+        onLoadMore,
+        loadMoreError: new ApiError('x', 503, 'UPSTREAM_RATE_LIMITED', { retryAfterSeconds: 120 }),
+      });
+      await userEvent.click(screen.getByRole('button', { name: 'Ver todos (30)' }));
+
+      expect(screen.getAllByRole('listitem')).toHaveLength(5);
+      expect(screen.getByRole('alert')).toHaveTextContent('Tente de novo em 2 minutos.');
+      await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+      expect(onLoadMore).toHaveBeenCalledTimes(1);
+    });
+
+    it('sem mais páginas, não mostra "Ver mais" nem a contagem', async () => {
+      renderSection({ total: 5, hasMore: false, onLoadMore: () => {} });
+      await userEvent.click(screen.getByRole('button', { name: 'Ver todos (5)' }));
+
+      expect(screen.queryByRole('button', { name: 'Ver mais' })).not.toBeInTheDocument();
+      expect(screen.queryByText(/Mostrando/)).not.toBeInTheDocument();
+    });
   });
 
   it('mostra a mensagem de lista vazia', () => {

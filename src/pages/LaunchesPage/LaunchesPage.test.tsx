@@ -110,6 +110,46 @@ describe('LaunchesPage', () => {
     });
   });
 
+  describe('"Ver mais" (página 2 da API)', () => {
+    /** 5 passados na página 1 (1 no destaque + 4 na grade) e 2 na página 2. */
+    const launchesFrom = (from: number, count: number) =>
+      Array.from({ length: count }, (_, i) => ({ ...pastList.data[0]!, id: `id-${from + i}`, name: `Falcon 9 | Missão ${from + i}`, mission: null }));
+    const page1: LaunchList = { data: launchesFrom(1, 5), meta: { ...pastList.meta, page: 1, total: 7, hasMore: true } };
+    const page2: LaunchList = { data: launchesFrom(6, 2), meta: { ...pastList.meta, page: 2, total: 7, hasMore: false } };
+
+    it('"Ver todos" abre a grade e "Ver mais" traz a página seguinte', async () => {
+      const spy = vi.spyOn(api, 'getLaunches').mockImplementation(async (_kind, params) => (params?.page === 2 ? page2 : page1));
+      renderPage('past');
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Ver todos (6)' }));
+      const grid = screen.getByRole('region', { name: 'Lançamentos anteriores' });
+      expect(within(grid).getAllByRole('listitem')).toHaveLength(4);
+
+      await userEvent.click(within(grid).getByRole('button', { name: 'Ver mais' }));
+
+      await waitFor(() => expect(within(grid).getAllByRole('listitem')).toHaveLength(6));
+      expect(within(grid).queryByRole('button', { name: 'Ver mais' })).not.toBeInTheDocument();
+      expect(spy).toHaveBeenLastCalledWith('past', { page: 2 }, { signal: expect.any(AbortSignal) });
+    });
+
+    it('se a página 2 falha, o destaque e os cartões ficam, e o erro aparece só na grade', async () => {
+      vi.spyOn(api, 'getLaunches').mockImplementation(async (_kind, params) => {
+        if (params?.page === 2) throw new ApiError('limite', 503, 'UPSTREAM_RATE_LIMITED', { retryAfterSeconds: 60 });
+        return page1;
+      });
+      renderPage('past');
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Ver todos (6)' }));
+      const grid = screen.getByRole('region', { name: 'Lançamentos anteriores' });
+      await userEvent.click(within(grid).getByRole('button', { name: 'Ver mais' }));
+
+      expect(await within(grid).findByRole('alert')).toHaveTextContent('Tente de novo em 1 minuto.');
+      expect(screen.getAllByRole('alert')).toHaveLength(1);
+      expect(screen.getByRole('heading', { level: 1, name: 'Falcon 9 | Missão 1' })).toBeInTheDocument();
+      expect(within(grid).getAllByRole('listitem')).toHaveLength(4);
+    });
+  });
+
   describe.each([
     ['upcoming', 'Carregando o próximo lançamento', 'Carregando próximos lançamentos'],
     ['past', 'Carregando o último lançamento', 'Carregando lançamentos anteriores'],

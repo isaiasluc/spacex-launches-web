@@ -18,26 +18,29 @@ const LIST_TEXT: Record<LaunchListKind, { title: string; empty: string }> = {
 /**
  * Páginas Próximos e Passados: ligam uma lista da API ao LaunchesTemplate.
  * O 1º item vai para o destaque (próximo ou último lançamento) e o resto para a grade, com uma requisição só.
+ * "Ver mais" na grade busca a página seguinte da API.
  */
 export function LaunchesPage({ kind }: LaunchesPageProps) {
   const query = useLaunches(kind);
   const text = LIST_TEXT[kind];
 
-  const [first, ...others] = query.data?.data ?? [];
+  const [first, ...others] = query.data?.launches ?? [];
   // Durante o "Tentar de novo" o status continua "error"; tratar como carregando mostra o esqueleto e dá retorno ao clique.
-  const loading = query.isPending || (query.isError && query.isFetching);
+  const loading = query.isPending || (query.isError && query.isFetching && !query.data);
+  // Só a página 1 derruba a página inteira. Se falhar um "ver mais", os cartões ficam e o erro aparece na grade.
+  const firstPageError = query.data ? undefined : query.error;
   // A grade some quando há erro (o destaque já mostra a mensagem) ou quando a lista está vazia.
-  const showGrid = loading || (!query.isError && (query.data?.data.length ?? 0) > 0);
+  const showGrid = loading || (!firstPageError && (query.data?.launches.length ?? 0) > 0);
 
   return (
     <LaunchesTemplate
-      notice={query.data?.meta.stale ? <StaleNotice cachedAt={query.data.meta.cachedAt} /> : null}
+      notice={query.data?.stale ? <StaleNotice cachedAt={query.data.cachedAt} /> : null}
       hero={
         <LaunchHero
           kind={kind}
           launch={first}
           isPending={loading}
-          error={loading ? undefined : query.error}
+          error={loading ? undefined : firstPageError}
           onRetry={() => void query.refetch()}
         />
       }
@@ -47,6 +50,12 @@ export function LaunchesPage({ kind }: LaunchesPageProps) {
             title={text.title}
             variant={kind}
             launches={query.data ? others : undefined}
+            // O destaque fica com o 1º item, então a grade tem um a menos que o total da API.
+            total={query.data ? Math.max(query.data.total - 1, 0) : undefined}
+            hasMore={query.hasNextPage}
+            onLoadMore={() => void query.fetchNextPage()}
+            isLoadingMore={query.isFetchingNextPage}
+            loadMoreError={query.isFetchNextPageError ? query.error : undefined}
             isPending={loading}
             emptyMessage={text.empty}
           />

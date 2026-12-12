@@ -1,7 +1,7 @@
-import { queryOptions } from '@tanstack/react-query';
+import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import { api } from './client';
 import { isApiError } from './errors';
-import type { LaunchListKind } from './types';
+import type { LaunchList, LaunchListKind } from './types';
 
 /**
  * Configuração de cache do TanStack Query para os lançamentos.
@@ -32,15 +32,28 @@ export function shouldRetry(failureCount: number, error: unknown): boolean {
   return true;
 }
 
+/** Última página que a API aceita (MAX_PAGE no service da API). Acima disso ela responde 400. */
+export const MAX_PAGE = 10;
+
 /**
- * Opções da query de uma lista. Servem também fora de componentes,
- * ex.: `queryClient.prefetchQuery(launchesQueryOptions('past'))`.
- * Por enquanto busca só a página 1 (20 itens); o "ver mais" vem na próxima etapa.
+ * Próxima página a pedir, ou undefined quando acabou (o TanStack entende como `hasNextPage: false`).
+ * Para no `hasMore` da API e também no MAX_PAGE, para nunca pedir uma página que a API recusa.
+ */
+export function getNextPage(lastPage: LaunchList): number | undefined {
+  const { page, hasMore } = lastPage.meta;
+  return hasMore && page < MAX_PAGE ? page + 1 : undefined;
+}
+
+/**
+ * Opções da query infinita de uma lista: uma página da API (20 itens) por vez, para o "ver mais".
+ * Servem também fora de componentes, ex.: `queryClient.prefetchInfiniteQuery(launchesQueryOptions('past'))`.
  */
 export function launchesQueryOptions(kind: LaunchListKind) {
-  return queryOptions({
+  return infiniteQueryOptions({
     queryKey: launchKeys.list(kind),
-    queryFn: ({ signal }) => api.getLaunches(kind, {}, { signal }),
+    queryFn: ({ pageParam, signal }) => api.getLaunches(kind, { page: pageParam }, { signal }),
+    initialPageParam: 1,
+    getNextPageParam: getNextPage,
     retry: shouldRetry,
   });
 }

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { launchDetailResponse, upcomingList } from '../test/fixtures';
 import { api } from './client';
 import { ApiError } from './errors';
-import { launchesQueryOptions, launchKeys, launchQueryOptions, shouldRetry } from './queries';
+import { getNextPage, launchesQueryOptions, launchKeys, launchQueryOptions, MAX_PAGE, shouldRetry } from './queries';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -31,14 +31,15 @@ describe('shouldRetry', () => {
 });
 
 describe('query options', () => {
-  it('a lista usa a chave do tipo e repassa o signal ao cliente', async () => {
+  it('a lista usa a chave do tipo, começa na página 1 e repassa página e signal ao cliente', async () => {
     const getLaunches = vi.spyOn(api, 'getLaunches').mockResolvedValue(upcomingList);
     const options = launchesQueryOptions('upcoming');
     const signal = new AbortController().signal;
 
     expect(options.queryKey).toEqual(launchKeys.list('upcoming'));
-    await options.queryFn!({ signal } as never);
-    expect(getLaunches).toHaveBeenCalledWith('upcoming', {}, { signal });
+    expect(options.initialPageParam).toBe(1);
+    await options.queryFn!({ pageParam: 3, signal } as never);
+    expect(getLaunches).toHaveBeenCalledWith('upcoming', { page: 3 }, { signal });
   });
 
   it('o detalhe usa a chave do id e repassa o signal ao cliente', async () => {
@@ -49,5 +50,21 @@ describe('query options', () => {
     expect(options.queryKey).toEqual(launchKeys.detail('abc'));
     await options.queryFn!({ signal } as never);
     expect(getLaunch).toHaveBeenCalledWith('abc', { signal });
+  });
+});
+
+describe('getNextPage', () => {
+  const withMeta = (page: number, hasMore: boolean) => ({ ...upcomingList, meta: { ...upcomingList.meta, page, hasMore } });
+
+  it('pede a página seguinte enquanto a API diz que há mais', () => {
+    expect(getNextPage(withMeta(1, true))).toBe(2);
+  });
+
+  it('para quando a API diz que acabou', () => {
+    expect(getNextPage(withMeta(2, false))).toBeUndefined();
+  });
+
+  it('para no MAX_PAGE, mesmo com hasMore (a API recusa a página seguinte)', () => {
+    expect(getNextPage(withMeta(MAX_PAGE, true))).toBeUndefined();
   });
 });
