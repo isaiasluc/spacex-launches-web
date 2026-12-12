@@ -92,7 +92,7 @@ describe('LaunchDetailPage', () => {
     vi.spyOn(api, 'getLaunch').mockResolvedValue({ ...launchDetailResponse, meta: { ...launchDetailResponse.meta, stale: true } });
     renderPage();
 
-    expect(await screen.findByRole('status')).toHaveTextContent('A fonte dos dados está fora do ar no momento.');
+    expect(await screen.findByRole('status')).toHaveTextContent('Estamos atualizando as informações.');
   });
 
   it('sem aviso com dados atualizados', async () => {
