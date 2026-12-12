@@ -67,8 +67,8 @@ export function LaunchDetailPage() {
         header={<LaunchDetailHeader launch={launch} />}
         main={
           <>
-            <RocketSection rocket={launch.rocketDetails} />
-            <BoostersSection boosters={launch.boosters} />
+            <RocketSection name={launch.rocket} specs={launch.rocketSpecs} />
+            <BoostersSection booster={launch.booster} />
           </>
         }
         aside={<LaunchSummary launch={launch} />}

@@ -6,7 +6,7 @@ import { ApiError, describeApiError } from './errors';
 
 const ID = launchDetailResponse.data.id;
 
-type Reply = { status: number; data: unknown };
+type Reply = { status: number; data: unknown; headers?: Record<string, string> };
 
 /**
  * Cria um cliente com um adapter falso no lugar do transporte HTTP do axios.
@@ -15,8 +15,8 @@ type Reply = { status: number; data: unknown };
  */
 function setup(respond: (config: InternalAxiosRequestConfig) => Reply | Promise<Reply>) {
   const adapter = vi.fn<AxiosAdapter>().mockImplementation(async (config) => {
-    const { status, data } = await respond(config);
-    const response = { data, status, statusText: '', headers: {}, config, request: {} };
+    const { status, data, headers = {} } = await respond(config);
+    const response = { data, status, statusText: '', headers, config, request: {} };
     if (status >= 200 && status < 300) return response;
     throw new AxiosError(`Request failed with status code ${status}`, AxiosError.ERR_BAD_RESPONSE, config, {}, response);
   });
@@ -35,16 +35,16 @@ describe('createApiClient', () => {
       const result = await client.getLaunches('upcoming');
 
       expect(calledUrl()).toBe('/api/launches/upcoming');
-      expect(result.data[0]?.name).toBe('Falcon 9 Block 5 | NROL-105');
-      expect(result.meta.count).toBe(2);
+      expect(result.data[0]?.name).toBe('Falcon 9 Block 5 | USSF-xxx ("TH-4")');
+      expect(result.meta).toMatchObject({ page: 1, pageSize: 20, total: 2, hasMore: false });
     });
 
-    it('envia o limit na query quando informado', async () => {
+    it('envia a page na query quando informada', async () => {
       const { client, calledUrl } = setup(() => ({ status: 200, data: upcomingList }));
 
-      await client.getLaunches('past', { limit: 1 });
+      await client.getLaunches('past', { page: 2 });
 
-      expect(calledUrl()).toBe('/api/launches/past?limit=1');
+      expect(calledUrl()).toBe('/api/launches/past?page=2');
     });
 
     it('repassa o signal para o axios', async () => {
@@ -73,7 +73,7 @@ describe('createApiClient', () => {
       const result = await client.getLaunch(ID);
 
       expect(calledUrl()).toBe(`/api/launches/${ID}`);
-      expect(result.data.boosters[0]?.serialNumber).toBe('B1081');
+      expect(result.data.booster?.landing?.location).toBe('OCISLY');
     });
 
     it('codifica o id na URL', async () => {
@@ -89,13 +89,26 @@ describe('createApiClient', () => {
     it('transforma o erro padrão da API em ApiError com status e code', async () => {
       const { client } = setup(() => ({
         status: 404,
-        data: { error: { code: 'NOT_FOUND', message: `Lançamento ${ID} não encontrado` } },
+        data: { error: { code: 'NOT_FOUND', message: `Lançamento ${ID} não encontrado`, requestId: 'req-1' } },
       }));
 
       const error = await client.getLaunch(ID).catch((e: unknown) => e);
 
       expect(error).toBeInstanceOf(ApiError);
-      expect(error).toMatchObject({ status: 404, code: 'NOT_FOUND', message: `Lançamento ${ID} não encontrado` });
+      expect(error).toMatchObject({ status: 404, code: 'NOT_FOUND', message: `Lançamento ${ID} não encontrado`, requestId: 'req-1' });
+    });
+
+    it('no 503 de limite de chamadas, guarda o Retry-After e a mensagem diz quando tentar', async () => {
+      const { client } = setup(() => ({
+        status: 503,
+        headers: { 'retry-after': '300' },
+        data: { error: { code: 'UPSTREAM_RATE_LIMITED', message: 'Serviço indisponível', requestId: 'req-2' } },
+      }));
+
+      const error = await client.getLaunches('upcoming').catch((e: unknown) => e);
+
+      expect(error).toMatchObject({ status: 503, code: 'UPSTREAM_RATE_LIMITED', retryAfterSeconds: 300 });
+      expect(describeApiError(error)).toBe('A fonte dos dados está ocupada agora. Tente de novo em 5 minutos.');
     });
 
     it('usa HTTP_ERROR quando o erro vem sem o corpo da API (ex.: backend desligado atrás do proxy)', async () => {

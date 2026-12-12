@@ -29,13 +29,13 @@ describe('App', () => {
     renderAt('/');
 
     expect(screen.getByRole('link', { name: 'SpaceX Launches' })).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { level: 1, name: 'Falcon 9 Block 5 | NROL-105' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Falcon 9 Block 5 | USSF-xxx ("TH-4")' })).toBeInTheDocument();
   });
 
   it('a rota /past mostra a página Passados', async () => {
     renderAt('/past');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Falcon 9 Block 5 | Starlink Group 10-30' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Falcon 9 Block 5 | NROL-132' })).toBeInTheDocument();
     expect(screen.getByText('Último lançamento')).toBeInTheDocument();
   });
 

@@ -1,51 +1,45 @@
-import type { RocketDetails } from '../../../api/types';
-import { formatFullDate } from '../../../utils/date';
-import { formatMeasure, formatUsdCompact } from '../../../utils/number';
-import { ExternalLink } from '../../atoms';
+import type { RocketSpecs } from '../../../api/types';
+import { formatMeasure } from '../../../utils/number';
 import { SectionCard, StatTile } from '../../molecules';
 
 export interface RocketSectionProps {
-  rocket: RocketDetails | null;
+  /** Nome do foguete, ex.: "Falcon 9 Block 5". */
+  name: string;
+  specs: RocketSpecs;
 }
 
-/** Seção do foguete (organismo): fabricante, se é reutilizável, números principais, descrição e link. */
-export function RocketSection({ rocket }: RocketSectionProps) {
-  if (!rocket) {
+/** Seção do foguete (organismo): se é reutilizável, números principais e descrição. */
+export function RocketSection({ name, specs }: RocketSectionProps) {
+  const subtitle = [name, specs.reusable ? 'reutilizável' : null].filter(Boolean).join(' · ');
+  const stats = [
+    { label: 'Altura', value: formatMeasure(specs.lengthM, 'm') },
+    { label: 'Diâmetro', value: formatMeasure(specs.diameterM, 'm') },
+    { label: 'Massa', value: formatMeasure(specs.launchMassT, 't') },
+    { label: 'Empuxo', value: formatMeasure(specs.thrustKN, 'kN') },
+    { label: 'Carga para LEO', value: formatMeasure(specs.leoCapacityKg, 'kg') },
+    { label: 'Carga para GTO', value: formatMeasure(specs.gtoCapacityKg, 'kg') },
+  ];
+  const hasStats = stats.some((stat) => stat.value !== null);
+
+  if (!hasStats && !specs.description) {
     return (
-      <SectionCard title="Foguete">
+      <SectionCard title="Foguete" subtitle={subtitle}>
         <p className="m-0 text-ink-soft">A fonte dos dados não informa detalhes deste foguete.</p>
       </SectionCard>
     );
   }
 
-  const subtitle = [rocket.name, rocket.manufacturer, rocket.reusable ? 'reutilizável' : null].filter(Boolean).join(' · ');
-  // A data do primeiro voo vem sem hora ("2018-05-11"): formatar em UTC evita que vire o dia anterior no Brasil.
-  const maidenFlight = rocket.maidenFlight ? formatFullDate(rocket.maidenFlight, { precision: 'Day', timeZone: 'UTC' }) : null;
-
   return (
     <SectionCard title="Foguete" subtitle={subtitle}>
-      <dl className="m-0 grid grid-cols-2 gap-3.5 sm:grid-cols-3">
-        <StatTile label="Altura" value={formatMeasure(rocket.heightMeters, 'm')} />
-        <StatTile label="Diâmetro" value={formatMeasure(rocket.diameterMeters, 'm')} />
-        <StatTile label="Massa" value={formatMeasure(rocket.launchMassTonnes, 't')} />
-        <StatTile label="Carga para LEO" value={formatMeasure(rocket.leoCapacityKg, 'kg')} />
-        <StatTile label="Carga para GTO" value={formatMeasure(rocket.gtoCapacityKg, 'kg')} />
-        <StatTile label="Custo" value={formatUsdCompact(rocket.launchCostUsd)} />
-      </dl>
-
-      {(rocket.description || maidenFlight) && (
-        <p className="m-0 text-[15px] leading-relaxed text-ink-soft">
-          {rocket.description}
-          {rocket.description && maidenFlight ? ' ' : null}
-          {maidenFlight && <>Primeiro voo em {maidenFlight}.</>}
-        </p>
+      {hasStats && (
+        <dl className="m-0 grid grid-cols-2 gap-3.5 sm:grid-cols-3">
+          {stats.map((stat) => (
+            <StatTile key={stat.label} label={stat.label} value={stat.value} />
+          ))}
+        </dl>
       )}
 
-      {rocket.wikiUrl && (
-        <ExternalLink href={rocket.wikiUrl} className="self-start">
-          Ver na Wikipédia
-        </ExternalLink>
-      )}
+      {specs.description && <p className="m-0 text-[15px] leading-relaxed text-ink-soft">{specs.description}</p>}
     </SectionCard>
   );
 }

@@ -20,7 +20,8 @@ describe('shouldRetry', () => {
   it.each([
     ['rede', new ApiError('x', 0, 'NETWORK_ERROR'), 0, true],
     ['5xx', new ApiError('x', 502, 'UPSTREAM_ERROR'), 0, true],
-    ['503 da LL2', new ApiError('x', 503, 'UPSTREAM_RATE_LIMITED'), 0, true],
+    ['503 de limite de chamadas (a API já diz quando tentar)', new ApiError('x', 503, 'UPSTREAM_RATE_LIMITED'), 0, false],
+    ['502 da LL2', new ApiError('x', 502, 'UPSTREAM_ERROR'), 0, true],
     ['404', new ApiError('x', 404, 'NOT_FOUND'), 0, false],
     ['400', new ApiError('x', 400, 'VALIDATION_ERROR'), 0, false],
     ['5xx na segunda falha', new ApiError('x', 502, 'UPSTREAM_ERROR'), 1, false],

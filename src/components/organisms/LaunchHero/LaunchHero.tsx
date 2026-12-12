@@ -67,14 +67,14 @@ export function LaunchHero({ kind, launch, isPending, error, onRetry, timeZone, 
         e uma foto grande quebraria a linha, empurrando o texto para baixo.
       */}
       <div className="relative min-h-[220px] min-w-0 flex-[1_1_420px] sm:min-h-[340px]">
-        <LaunchImage src={launch.image} alt="" className="absolute inset-0 h-full w-full" />
+        <LaunchImage src={launch.image?.url} alt="" className="absolute inset-0 h-full w-full" />
       </div>
 
       <div className="flex flex-[1_1_420px] flex-col gap-[18px] p-6 sm:p-9">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[13px] font-semibold text-primary">{text.label}</span>
           <StatusBadge status={launch.status} />
-          {launch.webcast.live && <Badge tone="danger">Ao vivo</Badge>}
+          {launch.webcastLive && <Badge tone="danger">Ao vivo</Badge>}
         </div>
 
         <h1 id={titleId} className="m-0 text-[28px] leading-tight font-extrabold tracking-tight sm:text-4xl">

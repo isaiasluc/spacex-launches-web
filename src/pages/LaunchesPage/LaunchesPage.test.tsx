@@ -46,20 +46,20 @@ describe('LaunchesPage', () => {
       const spy = mockApi();
       renderPage('upcoming');
 
-      expect(await screen.findByRole('heading', { level: 1, name: 'Falcon 9 Block 5 | NROL-105' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Falcon 9 Block 5 | USSF-xxx ("TH-4")' })).toBeInTheDocument();
       expect(screen.getByText('Próximo lançamento')).toBeInTheDocument();
 
       const grid = screen.getByRole('region', { name: 'Próximos lançamentos' });
       expect(within(grid).getAllByRole('listitem')).toHaveLength(1);
-      expect(within(grid).getByRole('heading', { name: 'Exemplo' })).toBeInTheDocument();
-      expect(within(grid).queryByText('NROL-105')).not.toBeInTheDocument();
+      expect(within(grid).getByRole('heading', { name: 'Griffin Mission One' })).toBeInTheDocument();
+      expect(within(grid).queryByText('USSF-xxx ("TH-4")')).not.toBeInTheDocument();
 
       expect(callsFor(spy, 'upcoming')).toBe(1);
       expect(callsFor(spy, 'past')).toBe(0);
     });
 
     it('com só um lançamento, a grade avisa que não há outros', async () => {
-      mockApi({ upcoming: { data: [upcomingList.data[0]!], meta: { ...upcomingList.meta, count: 1 } } });
+      mockApi({ upcoming: { data: [upcomingList.data[0]!], meta: { ...upcomingList.meta, total: 1 } } });
       renderPage('upcoming');
 
       await screen.findByRole('heading', { level: 1 });
@@ -67,7 +67,7 @@ describe('LaunchesPage', () => {
     });
 
     it('sem nenhum lançamento, o destaque avisa e a grade não aparece', async () => {
-      mockApi({ upcoming: { data: [], meta: { ...upcomingList.meta, count: 0 } } });
+      mockApi({ upcoming: { data: [], meta: { ...upcomingList.meta, total: 0 } } });
       renderPage('upcoming');
 
       expect(await screen.findByText('Nenhum lançamento futuro programado no momento.')).toBeInTheDocument();
@@ -80,7 +80,7 @@ describe('LaunchesPage', () => {
       const spy = mockApi();
       renderPage('past');
 
-      expect(await screen.findByRole('heading', { level: 1, name: 'Falcon 9 Block 5 | Starlink Group 10-30' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Falcon 9 Block 5 | NROL-132' })).toBeInTheDocument();
       expect(screen.getByText('Último lançamento')).toBeInTheDocument();
       expect(screen.getByText('Há')).toBeInTheDocument();
 
@@ -94,7 +94,7 @@ describe('LaunchesPage', () => {
     });
 
     it('com só um lançamento, a grade avisa que não há anteriores', async () => {
-      mockApi({ past: { data: [pastList.data[0]!], meta: { ...pastList.meta, count: 1 } } });
+      mockApi({ past: { data: [pastList.data[0]!], meta: { ...pastList.meta, total: 1 } } });
       renderPage('past');
 
       await screen.findByRole('heading', { level: 1 });
@@ -102,7 +102,7 @@ describe('LaunchesPage', () => {
     });
 
     it('sem nenhum lançamento, o destaque avisa e a grade não aparece', async () => {
-      mockApi({ past: { data: [], meta: { ...pastList.meta, count: 0 } } });
+      mockApi({ past: { data: [], meta: { ...pastList.meta, total: 0 } } });
       renderPage('past');
 
       expect(await screen.findByText('Nenhum lançamento passado encontrado.')).toBeInTheDocument();

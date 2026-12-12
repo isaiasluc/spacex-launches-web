@@ -29,28 +29,12 @@ describe('LaunchSummary', () => {
     expect(screen.queryByText('Faltam')).not.toBeInTheDocument();
   });
 
-  it('mostra a chance de clima favorável e a atenção', () => {
+  it('mostra a órbita e a plataforma com o local', () => {
     renderSummary();
 
-    expect(screen.getByRole('meter', { name: 'Chance de clima favorável' })).toHaveAttribute('aria-valuenow', '90');
-    expect(screen.getByText('Atenção: Cumulus clouds')).toBeInTheDocument();
-  });
-
-  it('mostra a agência e a plataforma com coordenadas, mapa e link', () => {
-    renderSummary();
-
-    expect(valueOf('Agência')).toHaveTextContent('United States Space Force');
+    expect(valueOf('Órbita')).toHaveTextContent('Polar Orbit');
     expect(valueOf('Plataforma')).toHaveTextContent('Space Launch Complex 4E');
     expect(valueOf('Plataforma')).toHaveTextContent('Vandenberg SFB, CA, USA');
-    expect(valueOf('Plataforma')).toHaveTextContent('34,632° N · 120,611° O');
-    expect(screen.getByRole('img', { name: 'Mapa de Space Launch Complex 4E' })).toHaveAttribute(
-      'src',
-      'https://example.com/slc-4e-map.jpg',
-    );
-    expect(screen.getByRole('link', { name: 'Abrir no mapa, abre em nova aba' })).toHaveAttribute(
-      'href',
-      'https://maps.example.com/slc-4e',
-    );
   });
 
   it('esconde os itens que a LL2 não informa', () => {
@@ -58,17 +42,12 @@ describe('LaunchSummary', () => {
       ...launchDetail,
       datePrecision: null,
       window: { start: null, end: null },
-      probability: null,
-      weatherConcerns: null,
       mission: null,
-      launchpad: null,
     });
 
     expect(screen.queryByText(/Precisão/)).not.toBeInTheDocument();
     expect(screen.queryByText('Janela')).not.toBeInTheDocument();
-    expect(screen.queryByRole('meter')).not.toBeInTheDocument();
-    expect(screen.queryByText(/Agência/)).not.toBeInTheDocument();
-    expect(screen.queryByText('Plataforma')).not.toBeInTheDocument();
+    expect(screen.queryByText('Órbita')).not.toBeInTheDocument();
     expect(screen.getByText('Data prevista')).toBeInTheDocument();
   });
 });

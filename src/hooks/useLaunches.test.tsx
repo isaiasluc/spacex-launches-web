@@ -34,15 +34,15 @@ describe('useLaunches', () => {
     expect(client.getQueryData(launchKeys.list('past'))).toEqual(pastList);
   });
 
-  it('aplica o limit no front e ajusta meta.count', async () => {
+  it('aplica o limit no front e mantém o meta da API', async () => {
     vi.spyOn(api, 'getLaunches').mockResolvedValue(upcomingList);
     const { Wrapper } = createQueryWrapper();
 
     const { result } = renderHook(() => useLaunches('upcoming', { limit: 1 }), { wrapper: Wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data?.data.map((l) => l.name)).toEqual(['Falcon 9 Block 5 | NROL-105']);
-    expect(result.current.data?.meta.count).toBe(1);
+    expect(result.current.data?.data.map((l) => l.name)).toEqual(['Falcon 9 Block 5 | USSF-xxx ("TH-4")']);
+    expect(result.current.data?.meta.total).toBe(upcomingList.meta.total);
   });
 
   it('destaque (limit 1) e lista completa dividem uma única requisição', async () => {

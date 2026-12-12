@@ -36,8 +36,8 @@ export function createApiClient({ baseUrl = API_URL, timeoutMs = 15_000, adapter
   return {
     /** Próximos (do mais próximo ao mais distante) ou passados (do mais recente ao mais antigo). */
     async getLaunches(kind: LaunchListKind, params: LaunchListParams = {}, { signal }: RequestOptions = {}) {
-      // O axios omite da query os parâmetros undefined: sem limit, a URL fica /launches/upcoming.
-      const { data } = await http.get<LaunchList>(`/launches/${kind}`, { params: { limit: params.limit }, signal });
+      // O axios omite da query os parâmetros undefined: sem page, a URL fica /launches/upcoming (página 1).
+      const { data } = await http.get<LaunchList>(`/launches/${kind}`, { params: { page: params.page }, signal });
       return data;
     },
 
@@ -62,9 +62,18 @@ function toApiError(error: unknown): never {
   }
 
   if (isApiErrorBody(response.data)) {
-    throw new ApiError(response.data.error.message, response.status, response.data.error.code);
+    throw new ApiError(response.data.error.message, response.status, response.data.error.code, {
+      requestId: response.data.error.requestId,
+      retryAfterSeconds: parseRetryAfter(response.headers['retry-after']),
+    });
   }
   throw new ApiError(`A API respondeu ${response.status} sem detalhes`, response.status, 'HTTP_ERROR');
+}
+
+/** Retry-After em segundos (o 503 da API manda). Valor ausente ou inválido vira undefined. */
+function parseRetryAfter(value: unknown): number | undefined {
+  const seconds = Number(value);
+  return typeof value === 'string' && Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;

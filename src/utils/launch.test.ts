@@ -17,11 +17,10 @@ describe('getLaunchTitle', () => {
 
 describe('getShortLocation', () => {
   it('primeiro trecho do local', () => {
-    expect(getShortLocation({ launchpad: { name: 'SLC-4E', location: 'Vandenberg SFB, CA, USA', mapUrl: null } })).toBe('Vandenberg SFB');
+    expect(getShortLocation({ launchpad: { name: 'SLC-4E', location: 'Vandenberg SFB, CA, USA' } })).toBe('Vandenberg SFB');
   });
 
   it('cai para o nome da plataforma e depois para null', () => {
-    expect(getShortLocation({ launchpad: { name: 'Space Launch Complex 40', location: null, mapUrl: null } })).toBe('Space Launch Complex 40');
-    expect(getShortLocation({ launchpad: null })).toBeNull();
+    expect(getShortLocation({ launchpad: { name: 'Space Launch Complex 40', location: null } })).toBe('Space Launch Complex 40');
   });
 });

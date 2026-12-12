@@ -20,7 +20,7 @@ describe('useLaunch', () => {
     const { result } = renderHook(() => useLaunch(ID), { wrapper: Wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data?.data.rocketDetails?.heightMeters).toBe(70);
+    expect(result.current.data?.data.rocketSpecs.lengthM).toBe(70);
     expect(getLaunch).toHaveBeenCalledWith(ID, { signal: expect.any(AbortSignal) });
   });
 

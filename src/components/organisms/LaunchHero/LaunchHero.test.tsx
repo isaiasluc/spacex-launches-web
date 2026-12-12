@@ -7,13 +7,13 @@ import { pastLaunches, upcomingLaunches } from '../../../test/fixtures';
 import { LaunchHero, type LaunchHeroProps } from './LaunchHero';
 
 const now = new Date('2026-12-10T17:46:00Z');
-const nrol = upcomingLaunches[0]!;
-const starlink = pastLaunches[0]!;
+const th4 = upcomingLaunches[0]!;
+const nrol132 = pastLaunches[0]!;
 
 function renderHero(props: Partial<LaunchHeroProps> = {}) {
   return render(
     <MemoryRouter>
-      <LaunchHero kind="upcoming" launch={nrol} timeZone="America/Sao_Paulo" now={now} {...props} />
+      <LaunchHero kind="upcoming" launch={th4} timeZone="America/Sao_Paulo" now={now} {...props} />
     </MemoryRouter>,
   );
 }
@@ -24,7 +24,7 @@ describe('LaunchHero', () => {
       renderHero();
 
       expect(screen.getByText('Próximo lançamento')).toBeInTheDocument();
-      expect(screen.getByRole('heading', { level: 1, name: 'Falcon 9 Block 5 | NROL-105' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'Falcon 9 Block 5 | USSF-xxx ("TH-4")' })).toBeInTheDocument();
       expect(screen.getByText('A confirmar')).toBeInTheDocument();
       expect(screen.getByText('12 dez · 21:20')).toBeInTheDocument();
       expect(screen.getByText('Faltam')).toBeInTheDocument();
@@ -48,13 +48,13 @@ describe('LaunchHero', () => {
 
   describe('último lançamento', () => {
     it('mostra "Último lançamento" e há quanto tempo foi', () => {
-      renderHero({ kind: 'past', launch: starlink });
+      renderHero({ kind: 'past', launch: nrol132 });
 
       expect(screen.getByText('Último lançamento')).toBeInTheDocument();
-      expect(screen.getByRole('heading', { level: 1, name: 'Falcon 9 Block 5 | Starlink Group 10-30' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'Falcon 9 Block 5 | NROL-132' })).toBeInTheDocument();
       expect(screen.getByText('Sucesso')).toBeInTheDocument();
       expect(screen.getByText('Há')).toBeInTheDocument();
-      expect(screen.getByText('2d 15h 36min')).toBeInTheDocument();
+      expect(screen.getByText('4d 20h 46min')).toBeInTheDocument();
       expect(screen.queryByText('Faltam')).not.toBeInTheDocument();
     });
 
@@ -74,20 +74,19 @@ describe('LaunchHero', () => {
   it('"Ver detalhes" leva ao detalhe do lançamento', () => {
     renderHero();
 
-    expect(screen.getByRole('link', { name: 'Ver detalhes' })).toHaveAttribute('href', `/launches/${nrol.id}`);
+    expect(screen.getByRole('link', { name: 'Ver detalhes' })).toHaveAttribute('href', `/launches/${th4.id}`);
   });
 
   it('mostra "Ao vivo" quando a transmissão está no ar', () => {
-    renderHero({ launch: { ...nrol, webcast: { live: true, urls: [] } } });
+    renderHero({ launch: { ...th4, webcastLive: true } });
 
     expect(screen.getByText('Ao vivo')).toBeInTheDocument();
   });
 
-  it('usa "A definir" quando faltam dados', () => {
-    renderHero({ launch: { ...nrol, date: null, mission: null, launchpad: null } });
+  it('usa "A definir" quando a LL2 não informa a órbita', () => {
+    renderHero({ launch: { ...th4, mission: null } });
 
-    expect(screen.getAllByText('A definir')).toHaveLength(3);
-    expect(screen.getByText('Data a definir')).toBeInTheDocument();
+    expect(screen.getAllByText('A definir')).toHaveLength(1);
   });
 
   it('mostra o erro com "Tentar de novo"', async () => {

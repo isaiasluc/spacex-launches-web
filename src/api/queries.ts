@@ -21,19 +21,21 @@ export const launchKeys = {
 };
 
 /**
- * Tenta de novo uma vez só em erros que podem passar (rede, 5xx, LL2 ocupada).
- * Erros 4xx (id inválido, não encontrado) não mudam tentando de novo.
+ * Tenta de novo uma vez só em erros que podem passar (rede, 5xx).
+ * Não tenta em 4xx (id inválido, não encontrado) nem no 503 de limite de chamadas:
+ * a API já avisou quanto tempo esperar (Retry-After), e repetir na hora daria o mesmo erro.
  */
 export function shouldRetry(failureCount: number, error: unknown): boolean {
   if (failureCount >= 1) return false;
   if (isApiError(error) && error.status >= 400 && error.status < 500) return false;
+  if (isApiError(error) && error.code === 'UPSTREAM_RATE_LIMITED') return false;
   return true;
 }
 
 /**
  * Opções da query de uma lista. Servem também fora de componentes,
  * ex.: `queryClient.prefetchQuery(launchesQueryOptions('past'))`.
- * A chave não inclui o limit: a lista completa é buscada uma vez e o limit é aplicado no hook.
+ * Por enquanto busca só a página 1 (20 itens); o "ver mais" vem na próxima etapa.
  */
 export function launchesQueryOptions(kind: LaunchListKind) {
   return queryOptions({

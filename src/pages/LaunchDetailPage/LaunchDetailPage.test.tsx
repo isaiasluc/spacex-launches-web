@@ -33,9 +33,9 @@ describe('LaunchDetailPage', () => {
     const getLaunch = vi.spyOn(api, 'getLaunch').mockResolvedValue(launchDetailResponse);
     renderPage();
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Falcon 9 Block 5 | NROL-105' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Falcon 9 Block 5 | USSF-xxx ("TH-4")' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Foguete' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Booster e pouso' })).toHaveTextContent('B1081');
+    expect(screen.getByRole('region', { name: 'Booster e pouso' })).toHaveTextContent('OCISLY');
     expect(within(screen.getByRole('complementary', { name: 'Resumo do lançamento' })).getByText('Data prevista')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Voltar para os lançamentos' })).toBeInTheDocument();
 
@@ -47,7 +47,7 @@ describe('LaunchDetailPage', () => {
     renderPage();
 
     await screen.findByRole('heading', { level: 1 });
-    await waitFor(() => expect(document.title).toBe('Falcon 9 Block 5 | NROL-105 · SpaceX Launches'));
+    await waitFor(() => expect(document.title).toBe('Falcon 9 Block 5 | USSF-xxx ("TH-4") · SpaceX Launches'));
   });
 
   it('mostra o esqueleto (e o "Voltar") enquanto carrega', () => {
@@ -84,7 +84,7 @@ describe('LaunchDetailPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível buscar os lançamentos agora.');
     await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Falcon 9 Block 5 | NROL-105' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Falcon 9 Block 5 | USSF-xxx ("TH-4")' })).toBeInTheDocument();
     expect(attempts).toBe(3);
   });
 
