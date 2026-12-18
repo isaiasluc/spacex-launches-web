@@ -59,6 +59,9 @@ em `[data-theme='dark']`.
 
 ## Teste A/B (PostHog)
 
+**Resultados:** os números do PostHog, os heatmaps e as gravações do Contentsquare estão em
+[docs/ANALYTICS.md](docs/ANALYTICS.md).
+
 ### O que está sendo testado
 
 No destaque das páginas Próximos e Passados (o `LaunchHero`, primeiro card da página):
@@ -135,6 +138,8 @@ Para voltar ao sorteio normal, use `overrideFeatureFlags(false)`.
   `hero_details_clicked` com `kind` e `launch_id`, nas duas páginas.
 
 ## Gravações de sessão (Contentsquare, antigo Hotjar)
+
+Heatmaps e gravações separados por variante do teste A/B: [docs/ANALYTICS.md](docs/ANALYTICS.md#contentsquare-heatmaps-e-gravações).
 
 O Hotjar passou a fazer parte da Contentsquare e não aceita mais contas novas: o cadastro grátis hoje é no
 Contentsquare Free, que tem as mesmas gravações de sessão e mapas de calor. A integração segue o padrão do PostHog:
